@@ -36,7 +36,10 @@ export async function startLocalDb(opts: LocalDbOptions) {
     onLog: () => {},
     onError: (message) => {
       const text = String(message);
-      if (/error|fatal/i.test(text)) console.error(text);
+      // När databasen stängs bryts en intern anslutning i embedded-postgres. Det är inget fel.
+      if (/ECONNRESET|Connection terminated unexpectedly/.test(text)) return;
+      // Visa bara allvarliga fel från PostgreSQL, inte vanliga meddelanden som "databasen finns redan".
+      if (/FATAL|PANIC/.test(text)) console.error(text);
     },
   });
   if (!existsSync(path.join(opts.dataDir, 'PG_VERSION'))) await pg.initialise();
