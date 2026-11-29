@@ -1,0 +1,18 @@
+# Render Blueprint. Databasen ligger hos Neon (gratis PostgreSQL som finns kvar mellan driftsättningar).
+# DATABASE_URL fylls i på Render när Blueprinten skapas.
+services:
+  - type: web
+    name: salon-booking
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build && npm run db:migrate -w server && npm run db:seed -w server
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false

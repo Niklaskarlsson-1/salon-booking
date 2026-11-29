@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  STAFF
+  ADMIN
+}
+
+enum BookingStatus {
+  BOOKED
+  CANCELLED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  phone        String?
+  passwordHash String
+  role         Role      @default(CUSTOMER)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  stylist      Stylist?
+  sessions     Session[]
+  bookings     Booking[]
+}
+
+/// Inloggningar. Bara en hash av token sparas, så en läckt databas ger inga giltiga sessioner.
+model Session {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+model Service {
+  id          String           @id @default(cuid())
+  name        String
+  description String           @default("")
+  durationMin Int
+  priceSek    Int
+  active      Boolean          @default(true)
+  sortOrder   Int              @default(0)
+  stylists    StylistService[]
+  bookings    Booking[]
+}
+
+model Stylist {
+  id       String           @id @default(cuid())
+  name     String
+  title    String           @default("Frisör")
+  bio      String           @default("")
+  active   Boolean          @default(true)
+  userId   String?          @unique
+  user     User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  services StylistService[]
+  hours    WorkingHours[]
+  timeOff  TimeOff[]
+  bookings Booking[]
+}
+
+model StylistService {
+  stylistId String
+  serviceId String
+  stylist   Stylist @relation(fields: [stylistId], references: [id], onDelete: Cascade)
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([stylistId, serviceId])
+}
+
+/// Ett arbetspass en viss veckodag (1 = måndag). Flera pass samma dag ger t.ex. lunchrast.
+model WorkingHours {
+  id        String  @id @default(cuid())
+  stylistId String
+  stylist   Stylist @relation(fields: [stylistId], references: [id], onDelete: Cascade)
+  weekday   Int
+  startMin  Int
+  endMin    Int
+
+  @@index([stylistId])
+}
+
+model TimeOff {
+  id        String   @id @default(cuid())
+  stylistId String
+  stylist   Stylist  @relation(fields: [stylistId], references: [id], onDelete: Cascade)
+  startsAt  DateTime @db.Timestamptz(3)
+  endsAt    DateTime @db.Timestamptz(3)
+  reason    String   @default("")
+
+  @@index([stylistId, startsAt])
+}
+
+/// Databasen har dessutom en exclusion constraint (se migrationen) som gör det
+/// omöjligt att spara två aktiva bokningar som överlappar för samma frisör.
+model Booking {
+  id          String        @id @default(cuid())
+  customerId  String
+  customer    User          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  stylistId   String
+  stylist     Stylist       @relation(fields: [stylistId], references: [id])
+  serviceId   String
+  service     Service       @relation(fields: [serviceId], references: [id])
+  startsAt    DateTime      @db.Timestamptz(3)
+  endsAt      DateTime      @db.Timestamptz(3)
+  /// Priset när bokningen gjordes, så att prisändringar inte påverkar gamla bokningar.
+  priceSek    Int
+  note        String        @default("")
+  status      BookingStatus @default(BOOKED)
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  cancelledAt DateTime?     @db.Timestamptz(3)
+
+  @@index([stylistId, startsAt])
+  @@index([customerId, startsAt])
+}

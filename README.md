@@ -1,0 +1,102 @@
+<div align="center">
+
+# ✂ Salongen
+
+**Bokningssystem för en frisörsalong, byggt fullstack i TypeScript.**
+Kunder ser lediga tider och bokar själva. Personalen har ett dagsschema, och admin styr tjänster, arbetstider och ledighet.
+
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?logo=prisma&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-redo-2496ED?logo=docker&logoColor=white)
+![Tester](https://img.shields.io/badge/Tester-92_st-6E9F18?logo=vitest&logoColor=white)
+
+</div>
+
+---
+
+## Skärmbilder
+
+| Startsida | Välj tid |
+|---|---|
+| ![Startsidan med tjänster och priser](docs/start.jpg) | ![Veckovy med lediga tider](docs/boka.jpg) |
+| **Dagsschema för personalen** | **Översikt för admin** |
+| ![Schema med en kolumn per frisör](docs/schema.jpg) | ![Nyckeltal och beläggning](docs/oversikt.jpg) |
+
+## Funktioner
+
+**För kunder**
+- Boka i fyra steg: tjänst, frisör (eller valfri), tid och bekräftelse.
+- Lediga tider visas vecka för vecka och räknas ut från frisörernas arbetstider, raster, ledighet och befintliga bokningar.
+- Konto med inloggning, bekräftelse via mejl och kalenderfil (.ics).
+- Avboka själv fram till två timmar innan.
+
+**För personal och admin**
+- Dagsschema som tidslinje med en kolumn per frisör. Klicka på en bokning för kontaktuppgifter eller för att avboka.
+- Översikt med bokningar och intäkter för i dag och de kommande sju dagarna, plus beläggning per frisör.
+- Hantera tjänster, priser, arbetstider per veckodag och ledighet. Ledighet varnar för bokningar som krockar.
+- Tre roller: kund, frisör och admin. Frisörer ser bara sitt eget schema.
+
+## Demokonton
+
+Alla har lösenordet `salongen123`.
+
+| Roll | E-post |
+|---|---|
+| Kund | `kund@salongen.test` |
+| Frisör | `elin@salongen.test` |
+| Admin | `admin@salongen.test` |
+
+## Teknik
+
+| Del | Teknik |
+|---|---|
+| **Frontend** | React, TypeScript, React Router, TanStack Query, Vite |
+| **Backend** | Node.js, Express, Zod |
+| **Databas** | PostgreSQL med Prisma ORM |
+| **Tester** | Vitest, Supertest, React Testing Library |
+| **Drift** | Docker, GitHub Actions, Render, Neon |
+
+```
+salon-booking/
+├── client/   React-appen
+├── server/   API, databasschema, migrationer och exempeldata
+└── shared/   Typer, valideringsregler och tidszonshjälp som både klient och server använder
+```
+
+## Så fungerar det
+
+- **Inga dubbelbokningar, inte ens samtidigt.** Servern kontrollerar att tiden är ledig, och databasen har dessutom en *exclusion constraint* som gör det omöjligt att spara två överlappande bokningar för samma frisör. Ett test skickar fem bokningar av samma tid exakt samtidigt och kräver att precis en går igenom.
+- **Samma regler på båda sidor.** Valideringen skrivs en gång med Zod i `shared/` och används både i formulären och i API:et.
+- **Tidszoner och sommartid.** Tider sparas i UTC men öppettider gäller i svensk tid. Omvandlingen är testad för dagarna då klockan ställs om.
+- **Lediga tider som ren funktion.** Uträkningen tar arbetstider, bokningar och klockslag som indata och har inga beroenden, vilket gör den enkel att testa.
+- **Säker inloggning.** Lösenord hashas med scrypt. Sessioner ligger i httpOnly-cookies och bara en hash av token sparas. API:et har skydd mot CSRF, begränsning av antal inloggningsförsök och säkerhetsheaders via Helmet.
+
+## Kom igång
+
+Kräver Node.js 20 eller senare. Ingen databas behöver installeras, eftersom en lokal PostgreSQL startas automatiskt.
+
+```bash
+npm run setup   # installerar paket, skapar databasen och fyller den med exempeldata
+npm run dev     # startar databas, server och klient
+```
+
+Öppna http://localhost:5173.
+
+**Med Docker** startar hela appen med databas med ett kommando:
+
+```bash
+docker compose up
+```
+
+Öppna sedan http://localhost:3001.
+
+## Tester
+
+```bash
+npm test
+```
+
+92 tester: tidszoner och lediga tider, integrationstester mot en riktig PostgreSQL (inloggning, bokning, behörigheter, samtidiga bokningar) och komponenttester för bokningsflödet och schemat. De körs i GitHub Actions vid varje push, tillsammans med typkontroll, bygge och Docker-imagen.

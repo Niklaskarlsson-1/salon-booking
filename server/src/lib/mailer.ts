@@ -1,0 +1,43 @@
+import nodemailer, { type Transporter } from 'nodemailer';
+
+export interface Mail {
+  to: string;
+  subject: string;
+  text: string;
+}
+
+export interface Mailer {
+  send(mail: Mail): Promise<void>;
+}
+
+/** Skriver ut mejlen i terminalen. Används när ingen SMTP-server är inställd. */
+export class ConsoleMailer implements Mailer {
+  async send(mail: Mail) {
+    console.log(`\n✉️  Till: ${mail.to}\n   Ämne: ${mail.subject}\n\n${mail.text.replace(/^/gm, '   ')}\n`);
+  }
+}
+
+/** Sparar mejlen i en lista. Används i tester. */
+export class MemoryMailer implements Mailer {
+  sent: Mail[] = [];
+  async send(mail: Mail) {
+    this.sent.push(mail);
+  }
+}
+
+export class SmtpMailer implements Mailer {
+  private transport: Transporter;
+  constructor(
+    url: string,
+    private from: string
+  ) {
+    this.transport = nodemailer.createTransport(url);
+  }
+  async send(mail: Mail) {
+    await this.transport.sendMail({ from: this.from, ...mail });
+  }
+}
+
+export function mailerFromEnv(env = process.env): Mailer {
+  return env.SMTP_URL ? new SmtpMailer(env.SMTP_URL, env.MAIL_FROM ?? 'Salongen <noreply@example.com>') : new ConsoleMailer();
+}
