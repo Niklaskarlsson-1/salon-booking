@@ -5,6 +5,11 @@
 **Bokningssystem för en frisörsalong, byggt fullstack i TypeScript.**
 Kunder ser lediga tider och bokar själva. Personalen har ett dagsschema, och admin styr tjänster, arbetstider och ledighet.
 
+[![Prova live](https://img.shields.io/badge/%E2%96%B6%20Prova%20live-salon--booking--3yuh.onrender.com-2f5d50?style=for-the-badge)](https://salon-booking-3yuh.onrender.com)
+
+<sub>Första besöket kan ta upp till en minut medan servern startar. Logga in med ett av <a href="#demokonton">demokontona</a>.</sub>
+
+[![CI](https://github.com/Niklaskarlsson-1/salon-booking/actions/workflows/ci.yml/badge.svg)](https://github.com/Niklaskarlsson-1/salon-booking/actions/workflows/ci.yml)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white)
