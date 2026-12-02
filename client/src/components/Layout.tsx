@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useLogout, useMe } from '../lib/queries.ts';
+import { mapsHref, phoneHref, SALON } from '../lib/salon.ts';
 import { ErrorBoundary } from './ErrorBoundary.tsx';
 
 export function Layout() {
@@ -55,8 +56,44 @@ export function Layout() {
       </main>
 
       <footer className="site-footer">
-        <p>Salongen · Storgatan 12, Stockholm · 08-123 456 78</p>
-        <p className="muted small">Ett portfolioprojekt. Salongen finns inte på riktigt.</p>
+        <div className="footer-inner">
+          <div>
+            <Link to="/" className="brand footer-brand">
+              <span className="brand-mark" aria-hidden>
+                ✂
+              </span>
+              {SALON.name}
+            </Link>
+            <p className="muted small">Klippning, färg och skägg i centrala Stockholm.</p>
+          </div>
+          <div>
+            <h2 className="footer-title">Kontakt</h2>
+            <p>
+              <a href={mapsHref(SALON.address)} target="_blank" rel="noreferrer">
+                {SALON.address}
+              </a>
+            </p>
+            <p>
+              <a href={phoneHref(SALON.phone)}>{SALON.phone}</a>
+            </p>
+            <p>
+              <a href={`mailto:${SALON.email}`}>{SALON.email}</a>
+            </p>
+          </div>
+          <nav aria-label="Sidfot">
+            <h2 className="footer-title">Genvägar</h2>
+            <p>
+              <Link to="/boka">Boka tid</Link>
+            </p>
+            <p>
+              <Link to="/mina-bokningar">Mina bokningar</Link>
+            </p>
+            <p>
+              <a href="/#hitta-hit">Öppettider</a>
+            </p>
+          </nav>
+        </div>
+        <p className="footer-note muted small">Ett portfolioprojekt. Salongen finns inte på riktigt.</p>
       </footer>
     </div>
   );

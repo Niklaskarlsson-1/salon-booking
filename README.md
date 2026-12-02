@@ -16,7 +16,7 @@ Kunder ser lediga tider och bokar själva. Personalen har ett dagsschema, och ad
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?logo=prisma&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-redo-2496ED?logo=docker&logoColor=white)
-![Tester](https://img.shields.io/badge/Tester-92_st-6E9F18?logo=vitest&logoColor=white)
+![Tester](https://img.shields.io/badge/Tester-102_st-6E9F18?logo=vitest&logoColor=white)
 
 </div>
 
@@ -104,4 +104,4 @@ docker compose up
 npm test
 ```
 
-92 tester: tidszoner och lediga tider, integrationstester mot en riktig PostgreSQL (inloggning, bokning, behörigheter, samtidiga bokningar) och komponenttester för bokningsflödet och schemat. De körs i GitHub Actions vid varje push, tillsammans med typkontroll, bygge och Docker-imagen.
+102 tester: tidszoner och lediga tider, öppettider på startsidan, integrationstester mot en riktig PostgreSQL (inloggning, bokning, behörigheter, samtidiga bokningar) och komponenttester för bokningsflödet och schemat. De körs i GitHub Actions vid varje push, tillsammans med typkontroll, bygge och Docker-imagen.

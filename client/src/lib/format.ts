@@ -21,6 +21,18 @@ export const formatTime = (iso: string) => formatMinutes(toZoned(new Date(iso)).
 /** ISO-tid → 'Tisdag 1 december' i svensk tid. */
 export const formatInstantDate = (iso: string) => capitalize(instantDay.format(new Date(iso)));
 
+/** ISO-tid → 'idag', 'imorgon' eller 'ons 3 dec', räknat i svensk tid. */
+export function relativeDay(iso: string, now = new Date()): string {
+  const day = toZoned(new Date(iso)).date;
+  const today = toZoned(now).date;
+  const tomorrow = toZoned(new Date(now.getTime() + 86_400_000)).date;
+  if (day === today) return 'idag';
+  if (day === tomorrow) return 'imorgon';
+  return new Intl.DateTimeFormat('sv-SE', { weekday: 'short', day: 'numeric', month: 'short', timeZone: TIME_ZONE })
+    .format(new Date(iso))
+    .replace(/\./g, '');
+}
+
 /** Kalenderfil (.ics) för en bokning, så att kunden kan lägga in den i sin kalender. */
 export function icsFor(b: { id: string; startsAt: string; endsAt: string; service: { name: string }; stylist: { name: string } }) {
   const stamp = (iso: string) => iso.replace(/[-:]/g, '').replace(/\.\d{3}/, '');

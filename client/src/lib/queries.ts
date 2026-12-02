@@ -16,6 +16,7 @@ import type {
   User,
   WorkingHours,
 } from '@salon/shared';
+import { BOOKING_RULES } from '@salon/shared';
 import { api, query } from './api.ts';
 
 // --- Inloggning -------------------------------------------------------------
@@ -72,6 +73,16 @@ export function useAvailability(serviceId: string | null, stylistId: string | nu
     staleTime: 30_000,
     placeholderData: (prev) => prev,
   });
+}
+
+/**
+ * Första lediga tiden de kommande två veckorna för en tjänst, hos en viss frisör
+ * eller vem som helst (null). Används för "Nästa lediga tid" på startsidan.
+ */
+export function useNextSlot(serviceId: string | null, stylistId: string | null, today: string) {
+  const availability = useAvailability(serviceId, stylistId, today, BOOKING_RULES.maxDaysPerRequest);
+  const slot = availability.data?.flatMap((d) => d.slots)[0] ?? null;
+  return { slot, isPending: availability.isPending && Boolean(serviceId), error: availability.error };
 }
 
 // --- Bokningar --------------------------------------------------------------
