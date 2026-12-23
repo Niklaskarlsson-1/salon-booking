@@ -7,7 +7,7 @@ Kunder ser lediga tider och bokar själva. Personalen har ett dagsschema, och ad
 
 [![Prova live](https://img.shields.io/badge/%E2%96%B6%20Prova%20live-salon--booking--3yuh.onrender.com-2f5d50?style=for-the-badge)](https://salon-booking-3yuh.onrender.com)
 
-<sub>Första besöket kan ta upp till en minut medan servern startar. Logga in med ett av <a href="#demokonton">demokontona</a>.</sub>
+<sub>Första besöket kan ta upp till en minut medan servern startar. Prova som kund, frisör eller admin med ett klick på <a href="#demokonton">inloggningssidan</a>.</sub>
 
 [![CI](https://github.com/Niklaskarlsson-1/salon-booking/actions/workflows/ci.yml/badge.svg)](https://github.com/Niklaskarlsson-1/salon-booking/actions/workflows/ci.yml)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
@@ -26,13 +26,14 @@ Kunder ser lediga tider och bokar själva. Personalen har ett dagsschema, och ad
 
 | Startsida | Välj tid |
 |---|---|
-| ![Startsidan med tjänster och priser](docs/start.jpg) | ![Veckovy med lediga tider](docs/boka.jpg) |
+| ![Startsidan med lediga tider per frisör](docs/start.jpg) | ![Veckovy med lediga tider](docs/boka.jpg) |
 | **Dagsschema för personalen** | **Översikt för admin** |
 | ![Schema med en kolumn per frisör](docs/schema.jpg) | ![Nyckeltal och beläggning](docs/oversikt.jpg) |
 
 ## Funktioner
 
 **För kunder**
+- Startsidan visar vem som är ledig de närmaste dagarna. Ett klick på en tid leder direkt till bekräftelsen.
 - Boka i fyra steg: tjänst, frisör (eller valfri), tid och bekräftelse.
 - Lediga tider visas vecka för vecka och räknas ut från frisörernas arbetstider, raster, ledighet och befintliga bokningar.
 - Konto med inloggning, bekräftelse via mejl och kalenderfil (.ics).
@@ -46,7 +47,7 @@ Kunder ser lediga tider och bokar själva. Personalen har ett dagsschema, och ad
 
 ## Demokonton
 
-Alla har lösenordet `salongen123`.
+På inloggningssidan finns knapparna *Prova som kund*, *Prova som frisör* och *Prova som admin*, som loggar in direkt. Alla har lösenordet `salongen123`. Eftersom det är publikt ser demokontona aldrig uppgifter om riktiga besökare och kan inte avboka deras tider. Tjänster, scheman och exempelbokningar återställs när servern startar, och konton som besökare skapar raderas efter ungefär ett dygn. Sätt `DEMO_MODE=false` för att stänga av demoläget.
 
 | Roll | E-post |
 |---|---|
@@ -104,4 +105,4 @@ docker compose up
 npm test
 ```
 
-102 tester: tidszoner och lediga tider, öppettider på startsidan, integrationstester mot en riktig PostgreSQL (inloggning, bokning, behörigheter, samtidiga bokningar) och komponenttester för bokningsflödet och schemat. De körs i GitHub Actions vid varje push, tillsammans med typkontroll, bygge och Docker-imagen.
+119 tester: tidszoner och lediga tider, öppettider på startsidan, integrationstester mot en riktig PostgreSQL (inloggning, bokning, behörigheter, samtidiga bokningar) och komponenttester för bokningsflödet och schemat. De körs i GitHub Actions vid varje push, tillsammans med typkontroll, bygge och Docker-imagen.

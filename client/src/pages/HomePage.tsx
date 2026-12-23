@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import {
   formatDuration,
   formatMinutes,
@@ -10,48 +11,49 @@ import {
   type Service,
   type Stylist,
 } from '@salon/shared';
+import { AvailableTimes } from '../components/AvailableTimes.tsx';
 import { Avatar } from '../components/Avatar.tsx';
 import { ErrorBox, Loading } from '../components/ui.tsx';
 import { formatTime, relativeDay } from '../lib/format.ts';
 import { mapsHref, phoneHref, SALON } from '../lib/salon.ts';
-import { useNextSlot, useOpeningHours, useServices, useStylists } from '../lib/queries.ts';
-
+import { useMe, useNextSlot, useOpeningHours, useServices, useStylists } from '../lib/queries.ts';
 
 export function HomePage({ now = new Date() }: { now?: Date }) {
   const services = useServices();
   const stylists = useStylists();
   const hours = useOpeningHours();
+  const { data: me } = useMe();
+  const { hash, key } = useLocation();
+  const ready = !services.isPending && !stylists.isPending && !hours.isPending;
+
+  // Rulla till rätt del först när innehållet har hämtats, annars flyttar det sig efteråt.
+  useEffect(() => {
+    if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [ready, hash, key]);
   const today = todayIn(now);
 
   return (
     <>
       <section className="hero">
-        <div className="hero-inner">
-          <div className="hero-text">
-            <p className="eyebrow">Frisör i centrala Stockholm</p>
-            <h1>Ett hantverk du märker varje morgon.</h1>
-            <p className="lead">Klippning, färg och skägg av erfarna frisörer. Se lediga tider direkt och boka på en minut.</p>
-            <div className="hero-actions">
-              <Link to="/boka" className="button primary large">
-                Boka tid
-              </Link>
-              <a href="#tjanster" className="button ghost large">
-                Se priser
-              </a>
-            </div>
-            {hours.data && <OpenStatus hours={hours.data} now={now} />}
+        {services.data && stylists.data ? (
+          <AvailableTimes services={services.data} stylists={stylists.data} now={now} />
+        ) : (
+          <div className="times">
+            <h1>Lediga tider</h1>
+            {!services.error && !stylists.error && <Loading />}
+            <ErrorBox error={services.error ?? stylists.error} />
           </div>
-          <div className="hero-visual">
-            <HeroArt />
-            <NextSlotCard service={services.data?.[0]} today={today} now={now} />
+        )}
+        {hours.data && (
+          <div className="hero-foot">
+            <OpenStatus hours={hours.data} now={now} />
+            {me === null && (
+              <p>
+                Tittar du på projektet? <Link to="/logga-in">Prova som kund, frisör eller admin</Link>
+              </p>
+            )}
           </div>
-        </div>
-      </section>
-
-      <section className="perks" aria-label="Därför bokar du hos oss">
-        <Perk icon="clock" title="Boka dygnet runt" text="Se alla lediga tider och boka när det passar dig." />
-        <Perk icon="mail" title="Bekräftelse direkt" text="Du får ett mejl och kan lägga tiden i kalendern." />
-        <Perk icon="undo" title="Avboka själv" text="Ändrade planer? Avboka fram till två timmar innan." />
+        )}
       </section>
 
       <section className="page home" id="tjanster">
@@ -71,7 +73,7 @@ export function HomePage({ now = new Date() }: { now?: Date }) {
         </ul>
       </section>
 
-      <section className="page home band">
+      <section className="page home band" id="frisorer">
         <div className="section-head">
           <div>
             <p className="eyebrow">Teamet</p>
@@ -172,32 +174,6 @@ function OpenStatus({ hours, now }: { hours: OpeningHours[]; now: Date }) {
   );
 }
 
-function NextSlotCard({ service, today, now }: { service?: Service; today: string; now: Date }) {
-  const { slot, isPending } = useNextSlot(service?.id ?? null, null, today);
-  return (
-    <div className="next-slot card" aria-live="polite">
-      <span className="next-label">Nästa lediga tid</span>
-      {!service || isPending ? (
-        <span className="next-time skeleton" aria-label="Hämtar nästa lediga tid" />
-      ) : slot ? (
-        <>
-          <span className="next-time">
-            {relativeDay(slot.startsAt, now)} <strong>{formatTime(slot.startsAt)}</strong>
-          </span>
-          <span className="muted small">
-            {service.name} · {formatPrice(service.priceSek)}
-          </span>
-          <Link className="button primary block" to={`/boka?tjanst=${service.id}&frisor=valfri&tid=${encodeURIComponent(slot.startsAt)}`}>
-            Boka den här tiden
-          </Link>
-        </>
-      ) : (
-        <span className="muted">Inga lediga tider de närmaste två veckorna.</span>
-      )}
-    </div>
-  );
-}
-
 function ServiceCard({ service: s }: { service: Service }) {
   return (
     <li className="service-card">
@@ -248,23 +224,9 @@ function StylistCard({ stylist: s, services, today, now }: { stylist: Stylist; s
   );
 }
 
-function Perk({ icon, title, text }: { icon: IconName; title: string; text: string }) {
-  return (
-    <div className="perk">
-      <span className="perk-icon" aria-hidden>
-        <Icon name={icon} />
-      </span>
-      <div>
-        <strong>{title}</strong>
-        <p className="muted small">{text}</p>
-      </div>
-    </div>
-  );
-}
-
 // --- Ikoner och illustrationer ---------------------------------------------------
 
-type IconName = 'scissors' | 'color' | 'beard' | 'child' | 'clock' | 'mail' | 'undo';
+type IconName = 'scissors' | 'color' | 'beard' | 'child';
 
 /** Väljer en ikon efter vad tjänsten heter. Allt som inte känns igen blir en sax. */
 export function iconFor(name: string): IconName {
@@ -302,40 +264,10 @@ function Icon({ name }: { name: IconName }) {
         <path d="M10 9h.01M14 9h.01M10.5 11.5a2 2 0 003 0M7 20c1-2.5 3-3.5 5-3.5s4 1 5 3.5" />
       </>
     ),
-    clock: (
-      <>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v5l3 2" />
-      </>
-    ),
-    mail: (
-      <>
-        <rect x="3" y="5" width="18" height="14" rx="2" />
-        <path d="M3 7l9 6 9-6" />
-      </>
-    ),
-    undo: <path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 010 11H11" />,
   };
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
       {paths[name]}
-    </svg>
-  );
-}
-
-/** Dekorativa ringar bakom "Nästa lediga tid"-kortet, med en liten sax i guld. */
-function HeroArt() {
-  return (
-    <svg className="hero-art" viewBox="0 0 400 400" aria-hidden>
-      <circle cx="200" cy="200" r="175" className="ring" />
-      <circle cx="200" cy="200" r="135" className="ring faint" />
-      <g className="lines" transform="translate(300 40) rotate(35) scale(0.9)">
-        <circle cx="0" cy="0" r="13" />
-        <circle cx="0" cy="42" r="13" />
-        <path d="M11 7L62 36M11 35L62 6" />
-      </g>
-      <circle cx="62" cy="318" r="6" className="spark" />
-      <circle cx="340" cy="290" r="4" className="spark" />
     </svg>
   );
 }

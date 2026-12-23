@@ -116,7 +116,7 @@ function BookingDetails({ booking, onClose }: { booking: Booking; onClose: () =>
           className="button danger block"
           disabled={cancel.isPending}
           onClick={() => {
-            if (window.confirm(`Avboka ${booking.customer.name} kl. ${formatTime(booking.startsAt)}? Kunden får ett mejl.`)) {
+            if (window.confirm(`Avboka ${booking.customer.name} kl. ${formatTime(booking.startsAt)}?`)) {
               cancel.mutate(booking.id, { onSuccess: onClose });
             }
           }}

@@ -13,6 +13,14 @@ export function safeNext(next: string | null) {
   return next && next.startsWith('/') && !/^\/[/\\]/.test(next) && !next.includes('\\') ? next : '/';
 }
 
+/** Publika konton, så att den som tittar på projektet kan prova alla tre rollerna. Lösenordet finns i seed.ts. */
+const DEMO_PASSWORD = 'salongen123';
+const DEMO_ROLES = [
+  { role: 'kund', email: 'kund@salongen.test', start: '/mina-bokningar', text: 'Se och avboka dina tider' },
+  { role: 'frisör', email: 'elin@salongen.test', start: '/schema', text: 'Se dagens schema' },
+  { role: 'admin', email: 'admin@salongen.test', start: '/admin', text: 'Styr priser, personal och bokningar' },
+];
+
 function useNext() {
   const [params] = useSearchParams();
   return safeNext(params.get('next'));
@@ -35,9 +43,30 @@ export function LoginPage() {
     if (result.success) login.mutate(result.data, { onSuccess: () => navigate(next, { replace: true }) });
   }
 
+  function loginAs({ role, email, start }: (typeof DEMO_ROLES)[number]) {
+    setErrors({});
+    // En kund kan vara mitt i en bokning och ska tillbaka dit. De andra hamnar på sin egen sida.
+    const target = role === 'kund' && next !== '/' && !next.startsWith('/admin') && !next.startsWith('/schema') ? next : start;
+    login.mutate({ email, password: DEMO_PASSWORD }, { onSuccess: () => navigate(target, { replace: true }) });
+  }
+
   return (
     <section className="page narrow">
       <h1>Logga in</h1>
+      <section className="demo-box" aria-labelledby="demo-title">
+        <h2 id="demo-title">Prova utan eget konto</h2>
+        <p>Salongen är ett portfolioprojekt. Välj en roll så loggas du in direkt.</p>
+        <ul>
+          {DEMO_ROLES.map((d) => (
+            <li key={d.role}>
+              <button className="button" onClick={() => loginAs(d)} disabled={login.isPending}>
+                Prova som {d.role}
+              </button>
+              <span>{d.text}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
       <form className="card form" onSubmit={submit} noValidate>
         <Field
           label="E-post"
@@ -63,11 +92,6 @@ export function LoginPage() {
       <p className="center muted">
         Ny kund? <Link to={`/skapa-konto?next=${encodeURIComponent(next)}`}>Skapa ett konto</Link>
       </p>
-      <aside className="demo-box">
-        <strong>Demokonton</strong> (lösenord <code>salongen123</code>):
-        <br />
-        <code>kund@salongen.test</code> · <code>elin@salongen.test</code> (frisör) · <code>admin@salongen.test</code>
-      </aside>
     </section>
   );
 }
@@ -94,6 +118,7 @@ export function RegisterPage() {
   return (
     <section className="page narrow">
       <h1>Skapa konto</h1>
+      <p className="muted">Salongen är ett demoprojekt. Kontot och dina bokningar raderas automatiskt efter ungefär ett dygn.</p>
       <form className="card form" onSubmit={submit} noValidate>
         <Field label="Namn" autoComplete="name" value={form.name} onChange={set('name')} error={fieldError('name', errors, register.error)} />
         <Field

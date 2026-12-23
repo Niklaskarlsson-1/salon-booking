@@ -1,6 +1,8 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { zonedToUtc, type DayAvailability, type OpeningHours } from '@salon/shared';
+import { spread } from '../components/AvailableTimes.tsx';
 import { relativeDay } from '../lib/format.ts';
 import { mockApi, renderApp, services, stylists } from '../test/utils.tsx';
 import { HomePage, iconFor, openStatus } from './HomePage.tsx';
@@ -41,6 +43,12 @@ describe('openStatus', () => {
 });
 
 describe('hjälpfunktioner', () => {
+  it('sprider tiderna över dagen med första och sista', () => {
+    const slots = Array.from({ length: 10 }, (_, i) => ({ startsAt: String(i), time: String(i), stylistIds: [] }));
+    expect(spread(slots).map((s) => s.time)).toEqual(['0', '3', '6', '9']);
+    expect(spread(slots.slice(0, 2))).toHaveLength(2);
+  });
+
   it('väljer ikon efter tjänstens namn', () => {
     expect(iconFor('Färgning')).toBe('color');
     expect(iconFor('Slingor')).toBe('color');
@@ -64,6 +72,7 @@ describe('HomePage', () => {
 
   function api() {
     return mockApi({
+      'GET /auth/me': null,
       'GET /services': services,
       'GET /stylists': stylists,
       'GET /opening-hours': hours,
@@ -74,15 +83,45 @@ describe('HomePage', () => {
     });
   }
 
-  it('visar nästa lediga tid och länkar direkt till bekräftelsen', async () => {
+  it('visar vem som är ledig och länkar direkt till bekräftelsen', async () => {
     api();
     renderApp(<HomePage now={now} />);
 
-    const card = (await screen.findByText('Nästa lediga tid')).closest('.next-slot') as HTMLElement;
-    expect(await within(card).findByText('10:15')).toBeInTheDocument();
-    expect(within(card).getByText(/imorgon/)).toBeInTheDocument();
-    const link = within(card).getByRole('link', { name: 'Boka den här tiden' });
-    expect(decodeURIComponent(link.getAttribute('href')!)).toBe(`/boka?tjanst=svc-klipp&frisor=valfri&tid=${slotAt}`);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lediga tider för klippning' })).toBeInTheDocument();
+    const link = await screen.findByRole('link', { name: /^10:15 hos Anna Ek/ });
+    expect(decodeURIComponent(link.getAttribute('href')!)).toBe(`/boka?tjanst=svc-klipp&frisor=sty-anna&tid=${slotAt}`);
+    expect(screen.getByRole('button', { name: 'I morgon' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Inga lediga tider den här dagen')).toBeInTheDocument(); // Bo är upptagen
+  });
+
+  it('byter tjänst och visar bara frisörer som utför den', async () => {
+    api();
+    renderApp(<HomePage now={now} />);
+    const list = await screen.findByRole('list', { name: 'Frisörer och lediga tider' });
+    expect(list).toHaveTextContent('Bo Berg');
+
+    await userEvent.selectOptions(screen.getByLabelText('Välj tjänst'), 'svc-farg');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lediga tider för färgning' })).toBeInTheDocument();
+    const link = await screen.findByRole('link', { name: /^10:15 hos Anna Ek/ });
+    expect(link).toHaveAttribute('href', expect.stringContaining('tjanst=svc-farg'));
+    expect(within(list).queryByText('Bo Berg')).not.toBeInTheDocument();
+  });
+
+  it('rullar till den del av sidan som länken pekar på', async () => {
+    api();
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function () {
+      scrolled.push(this.id);
+    };
+    renderApp(<HomePage now={now} />, { route: '/#frisorer' });
+    await waitFor(() => expect(scrolled).toEqual(['frisorer']));
+  });
+
+  it('visar vägen till demokontona för den som inte är inloggad', async () => {
+    api();
+    renderApp(<HomePage now={now} />);
+    expect(await screen.findByRole('link', { name: 'Prova som kund, frisör eller admin' })).toHaveAttribute('href', '/logga-in');
   });
 
   it('visar om salongen är öppen och markerar dagens öppettider', async () => {
@@ -108,7 +147,7 @@ describe('HomePage', () => {
     api();
     renderApp(<HomePage now={now} />);
 
-    const anna = (await screen.findByRole('heading', { name: 'Anna Ek' })).closest('article') as HTMLElement;
+    const anna = (await screen.findByRole('heading', { level: 3, name: 'Anna Ek' })).closest('article') as HTMLElement;
     expect(await within(anna).findByText('Ledig imorgon 10:15')).toBeInTheDocument();
   });
 });

@@ -46,6 +46,8 @@ const hashToken = (token: string) => createHash('sha256').update(token).digest('
 export async function createSession(prisma: PrismaClient, userId: string, now: Date) {
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(now.getTime() + SESSION_DAYS * 86_400_000);
+  // Passa på att städa bort inloggningar som gått ut.
+  await prisma.session.deleteMany({ where: { expiresAt: { lt: now } } });
   await prisma.session.create({ data: { id: hashToken(token), userId, expiresAt } });
   return { token, expiresAt };
 }

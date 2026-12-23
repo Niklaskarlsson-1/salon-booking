@@ -17,6 +17,13 @@ export class ConsoleMailer implements Mailer {
   }
 }
 
+/** I drift utan SMTP. Skriver inte ut innehållet, eftersom loggarna då skulle fyllas med personuppgifter. */
+export class NoMailer implements Mailer {
+  async send(mail: Mail) {
+    console.log(`Mejl skickades inte (SMTP_URL saknas): ${mail.subject}`);
+  }
+}
+
 /** Sparar mejlen i en lista. Används i tester. */
 export class MemoryMailer implements Mailer {
   sent: Mail[] = [];
@@ -39,5 +46,6 @@ export class SmtpMailer implements Mailer {
 }
 
 export function mailerFromEnv(env = process.env): Mailer {
-  return env.SMTP_URL ? new SmtpMailer(env.SMTP_URL, env.MAIL_FROM ?? 'Salongen <noreply@example.com>') : new ConsoleMailer();
+  if (env.SMTP_URL) return new SmtpMailer(env.SMTP_URL, env.MAIL_FROM ?? 'Salongen <noreply@example.com>');
+  return env.NODE_ENV === 'production' ? new NoMailer() : new ConsoleMailer();
 }

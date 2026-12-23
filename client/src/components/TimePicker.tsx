@@ -57,22 +57,20 @@ export function WeekStrip({ from, days, selected, onSelect, onWeek, now = new Da
 }
 
 const PERIODS = [
-  { label: 'Förmiddag', until: 12 * 60 },
-  { label: 'Eftermiddag', until: 17 * 60 },
-  { label: 'Kväll', until: 24 * 60 },
+  { label: 'Förmiddag', from: 0, until: 12 * 60 },
+  { label: 'Eftermiddag', from: 12 * 60, until: 17 * 60 },
+  { label: 'Kväll', from: 17 * 60, until: 24 * 60 },
 ];
 
 /** Lediga tider en dag, grupperade i förmiddag, eftermiddag och kväll. */
 export function SlotPicker({ slots, onSelect }: { slots: Slot[]; onSelect: (slot: Slot) => void }) {
-  let start = 0;
   return (
     <div className="slots">
       {PERIODS.map((period) => {
         const group = slots.filter((s) => {
           const m = parseMinutes(s.time)!;
-          return m >= start && m < period.until;
+          return m >= period.from && m < period.until;
         });
-        start = period.until;
         if (group.length === 0) return null;
         return (
           <div key={period.label} className="slot-group">

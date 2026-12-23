@@ -8,11 +8,12 @@ export function Layout() {
   const { data: me } = useMe();
   const logout = useLogout();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
 
+  // Länkar till en del av startsidan (/#frisorer) sköter sin egen rullning, se HomePage.
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    if (!hash) window.scrollTo(0, 0);
+  }, [pathname, hash]);
 
   return (
     <div className="app">
@@ -28,9 +29,18 @@ export function Layout() {
             Salongen
           </Link>
           <nav className="nav" aria-label="Huvudmeny">
-            <NavLink to="/boka" className="nav-cta">
-              Boka tid
-            </NavLink>
+            <Link to="/#tjanster" className="nav-section">
+              Priser
+            </Link>
+            <Link to="/#frisorer" className="nav-section">
+              Frisörer
+            </Link>
+            {/* På startsidan är hela första vyn en bokning, så knappen behövs bara på de andra sidorna. */}
+            {pathname !== '/' && (
+              <NavLink to="/boka" className="nav-cta">
+                Boka tid
+              </NavLink>
+            )}
             {me && <NavLink to="/mina-bokningar">Mina bokningar</NavLink>}
             {me?.role === 'STAFF' && <NavLink to="/schema">Mitt schema</NavLink>}
             {me?.role === 'ADMIN' && <NavLink to="/admin">Admin</NavLink>}
@@ -89,7 +99,7 @@ export function Layout() {
               <Link to="/mina-bokningar">Mina bokningar</Link>
             </p>
             <p>
-              <a href="/#hitta-hit">Öppettider</a>
+              <Link to="/#hitta-hit">Öppettider</Link>
             </p>
           </nav>
         </div>

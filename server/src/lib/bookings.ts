@@ -11,6 +11,7 @@ import {
   type User,
 } from '@salon/shared';
 import { computeSlots, pickStylist, type Busy, type StylistSchedule } from './availability.ts';
+import { HIDDEN_CUSTOMER, hidesCustomer } from './demo.ts';
 import { conflict, isOverlapError, notFound } from './errors.ts';
 import type { Mailer } from './mailer.ts';
 
@@ -20,28 +21,30 @@ export const bookingInclude = {
   customer: { select: { id: true, name: true, email: true, phone: true } },
 } satisfies Prisma.BookingInclude;
 
-type BookingRow = Prisma.BookingGetPayload<{ include: typeof bookingInclude }>;
+export type BookingRow = Prisma.BookingGetPayload<{ include: typeof bookingInclude }>;
 
 /** Vem får avboka? Personal och admin alltid, kunden fram till två timmar innan. */
-export function canCancel(viewer: User, b: Pick<BookingRow, 'status' | 'startsAt' | 'customerId' | 'stylistId'>, now: Date) {
+export function canCancel(viewer: User, b: Pick<BookingRow, 'status' | 'startsAt' | 'customerId' | 'stylistId' | 'customer'>, now: Date, demo: boolean) {
   if (b.status !== 'BOOKED' || b.startsAt <= now) return false;
+  if (hidesCustomer(viewer, b.customer, demo)) return false;
   if (viewer.role === 'ADMIN') return true;
   if (viewer.role === 'STAFF' && viewer.stylistId === b.stylistId) return true;
   return viewer.id === b.customerId && b.startsAt.getTime() - now.getTime() >= BOOKING_RULES.cancelDeadlineMin * 60_000;
 }
 
-export function toBooking(b: BookingRow, viewer: User, now: Date): Booking {
+export function toBooking(b: BookingRow, viewer: User, now: Date, demo: boolean): Booking {
+  const hidden = hidesCustomer(viewer, b.customer, demo);
   return {
     id: b.id,
     startsAt: b.startsAt.toISOString(),
     endsAt: b.endsAt.toISOString(),
     status: b.status,
     priceSek: b.priceSek,
-    note: b.note,
+    note: hidden ? '' : b.note,
     service: b.service,
     stylist: b.stylist,
-    customer: b.customer,
-    canCancel: canCancel(viewer, b, now),
+    customer: hidden ? { id: b.customer.id, ...HIDDEN_CUSTOMER } : b.customer,
+    canCancel: canCancel(viewer, b, now, demo),
   };
 }
 

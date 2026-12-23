@@ -21,6 +21,8 @@ export interface AppDeps {
   secureCookies?: boolean;
   /** Begränsning av antalet inloggningsförsök. Stängs av i tester. */
   rateLimit?: boolean;
+  /** Demoläge: publika demokonton får inte se eller ändra riktiga besökares bokningar. På om inget annat anges. */
+  demo?: boolean;
   /** Mapp med den byggda React-appen, som servern då också levererar. */
   clientDist?: string;
 }
@@ -47,6 +49,7 @@ export function createApp(deps: AppDeps) {
     now: deps.now ?? (() => new Date()),
     secureCookies: deps.secureCookies ?? false,
     rateLimit: deps.rateLimit ?? true,
+    demo: deps.demo ?? true,
   };
 
   const app = express();

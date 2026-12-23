@@ -42,6 +42,22 @@ describe('inloggning', () => {
     await screen.findByText('/boka?tjanst=x');
   });
 
+  it.each([
+    ['kund', 'kund@salongen.test', '/logga-in', '/mina-bokningar'],
+    ['kund', 'kund@salongen.test', '/logga-in?next=%2Fboka%3Ftjanst%3Dx', '/boka?tjanst=x'],
+    ['kund', 'kund@salongen.test', '/logga-in?next=%2Fadmin', '/mina-bokningar'],
+    ['frisör', 'elin@salongen.test', '/logga-in?next=%2Fadmin', '/schema'],
+    ['admin', 'admin@salongen.test', '/logga-in', '/admin'],
+  ])('loggar in som demo-%s (%s) från %s till %s', async (role, email, route, target) => {
+    const { calls } = mockApi({ 'GET /auth/me': null, 'POST /auth/login': customer });
+    renderApp(<LoginPage />, { route, path: '/logga-in' });
+
+    await userEvent.click(await screen.findByRole('button', { name: `Prova som ${role}` }));
+
+    await screen.findByText(target);
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ email });
+  });
+
   it('godtar bara interna adresser som mål', () => {
     expect(safeNext('/boka?tjanst=x')).toBe('/boka?tjanst=x');
     expect(safeNext('//evil.example')).toBe('/');

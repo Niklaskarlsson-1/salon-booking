@@ -6,6 +6,8 @@ import { PrismaClient, type Role } from '@prisma/client';
 import { addDays, todayIn, zonedToUtc } from '@salon/shared';
 import { computeSlots } from '../src/lib/availability.ts';
 import { hashPassword } from '../src/lib/auth.ts';
+import { VISITOR_HOURS } from '../src/lib/demo.ts';
+import { isOverlapError } from '../src/lib/errors.ts';
 
 try {
   process.loadEnvFile('.env');
@@ -107,6 +109,43 @@ export async function seed(prisma: PrismaClient, now = new Date()) {
   if ((await prisma.booking.count()) === 0) await seedBookings(prisma, customerIds, now);
 }
 
+/**
+ * Återställer demon: tjänster, scheman och exempelbokningar blir som från början, och
+ * konton som besökare har skapat tas bort efter ett dygn. Besökares egna bokningar
+ * ligger kvar så länge kontot finns.
+ */
+export async function resetDemo(prisma: PrismaClient, now = new Date()) {
+  // Skapar demokonton och frisörer som saknas.
+  await seed(prisma, now);
+  await prisma.session.deleteMany({ where: { expiresAt: { lt: now } } });
+  await prisma.user.deleteMany({
+    where: { role: 'CUSTOMER', email: { not: { endsWith: '.test' } }, createdAt: { lt: new Date(now.getTime() - VISITOR_HOURS * 3_600_000) } },
+  });
+  await prisma.$transaction(async (tx) => {
+    await tx.booking.deleteMany({ where: { customer: { email: { in: customers.map((c) => c.email) } } } });
+    // Tjänster som någon lagt till i demon. De som en besökare har bokat döljs bara.
+    const extra = { id: { notIn: services.map((s) => s.id) } };
+    await tx.service.deleteMany({ where: { ...extra, bookings: { none: {} } } });
+    await tx.service.updateMany({ where: extra, data: { active: false } });
+    for (const [i, s] of services.entries()) {
+      await tx.service.updateMany({ where: { id: s.id }, data: { ...s, sortOrder: i, active: true } });
+    }
+    await tx.timeOff.deleteMany({});
+    for (const s of stylists) {
+      const stylistId = s.id;
+      if (!(await tx.stylist.count({ where: { id: stylistId } }))) continue;
+      await tx.workingHours.deleteMany({ where: { stylistId } });
+      await tx.workingHours.createMany({ data: s.hours.map((x) => ({ ...x, stylistId })) });
+      await tx.stylistService.deleteMany({ where: { stylistId } });
+      await tx.stylistService.createMany({ data: s.services.map((serviceId) => ({ serviceId, stylistId })) });
+    }
+  }, { timeout: 30_000 });
+  const customerIds = await Promise.all(
+    customers.map(async (c) => (await prisma.user.findUniqueOrThrow({ where: { email: c.email }, select: { id: true } })).id)
+  );
+  await seedBookings(prisma, customerIds, now);
+}
+
 /** Exempelbokningar de närmaste dagarna, så att schemat och översikten inte är tomma. */
 async function seedBookings(prisma: PrismaClient, customerIds: string[], now: Date) {
   let state = 42;
@@ -116,6 +155,10 @@ async function seedBookings(prisma: PrismaClient, customerIds: string[], now: Da
   const allServices = await prisma.service.findMany();
   const allStylists = await prisma.stylist.findMany({ include: { hours: true, services: true } });
   const busy = new Map(allStylists.map((s) => [s.id, [] as { start: Date; end: Date }[]]));
+  // Riktiga besökares bokningar ligger kvar när demon återställs.
+  for (const b of await prisma.booking.findMany({ where: { status: 'BOOKED', endsAt: { gt: now } } })) {
+    busy.get(b.stylistId)?.push({ start: b.startsAt, end: b.endsAt });
+  }
   const today = todayIn(now);
   // Kim Kund (demokontot) får inga exempelbokningar, så att man själv kan prova att boka.
   const others = customerIds.slice(1);
@@ -137,9 +180,14 @@ async function seedBookings(prisma: PrismaClient, customerIds: string[], now: Da
         const startsAt = new Date(pick(slots).startsAt);
         const endsAt = new Date(startsAt.getTime() + service.durationMin * 60_000);
         busy.get(stylist.id)!.push({ start: startsAt, end: endsAt });
-        await prisma.booking.create({
-          data: { customerId, stylistId: stylist.id, serviceId: service.id, startsAt, endsAt, priceSek: service.priceSek },
-        });
+        try {
+          await prisma.booking.create({
+            data: { customerId, stylistId: stylist.id, serviceId: service.id, startsAt, endsAt, priceSek: service.priceSek },
+          });
+        } catch (err) {
+          // En besökare hann boka tiden medan demon fylldes på.
+          if (!isOverlapError(err)) throw err;
+        }
       }
     }
   }

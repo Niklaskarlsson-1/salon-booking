@@ -22,7 +22,7 @@ import type { Ctx } from '../app.ts';
 const minutesBetween = (a: Date, b: Date) => (b.getTime() - a.getTime()) / 60_000;
 
 /** Dagsschema för personalen. Frisörer ser bara sitt eget, admin ser alla. */
-export function scheduleRoutes({ prisma, now }: Ctx) {
+export function scheduleRoutes({ prisma, now, demo }: Ctx) {
   const r = Router();
   r.use(requireRole('STAFF', 'ADMIN'));
 
@@ -54,7 +54,7 @@ export function scheduleRoutes({ prisma, now }: Ctx) {
         hours: s.hours.filter((h) => h.weekday === weekday).map(({ weekday, startMin, endMin }) => ({ weekday, startMin, endMin })),
         timeOff: s.timeOff.map((t) => ({ id: t.id, startsAt: t.startsAt.toISOString(), endsAt: t.endsAt.toISOString(), reason: t.reason })),
       })),
-      bookings: bookings.map((b) => toBooking(b, user, now())),
+      bookings: bookings.map((b) => toBooking(b, user, now(), demo)),
     };
     res.json(body);
   });
@@ -62,7 +62,7 @@ export function scheduleRoutes({ prisma, now }: Ctx) {
   return r;
 }
 
-export function adminRoutes({ prisma, now }: Ctx) {
+export function adminRoutes({ prisma, now, demo }: Ctx) {
   const r = Router();
   r.use(requireRole('ADMIN'));
 
@@ -94,7 +94,7 @@ export function adminRoutes({ prisma, now }: Ctx) {
         workingMin: s.hours.reduce((m, h) => m + h.endMin - h.startMin, 0),
         bookedMin: upcomingWeek.filter((b) => b.stylistId === s.id).reduce((m, b) => m + minutesBetween(b.startsAt, b.endsAt), 0),
       })),
-      upcoming: upcoming.map((b) => toBooking(b, req.user!, current)),
+      upcoming: upcoming.map((b) => toBooking(b, req.user!, current, demo)),
     };
     res.json(body);
   });

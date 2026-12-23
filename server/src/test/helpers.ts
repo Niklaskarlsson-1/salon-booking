@@ -22,10 +22,10 @@ export async function resetDb() {
 }
 
 /** En app med inställbar klocka och mejl som sparas i en lista. */
-export function makeApp(start = NOW) {
+export function makeApp(start = NOW, { demo = false } = {}) {
   const clock = { now: start };
   const mailer = new MemoryMailer();
-  const app = createApp({ prisma, mailer, now: () => clock.now, rateLimit: false });
+  const app = createApp({ prisma, mailer, now: () => clock.now, rateLimit: false, demo });
   return { app, mailer, clock };
 }
 
