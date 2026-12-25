@@ -16,9 +16,12 @@
   --danger: #a63d2a;
   --danger-soft: #f8e7e3;
   --warning-soft: #fbf1dc;
+  /* Innehållets bredd. Används av alla avsnitt så att vänsterkanten är densamma. */
+  --content: calc(1100px - 2.5rem);
   --radius: 12px;
   --shadow: 0 1px 2px rgb(31 36 33 / 0.05), 0 4px 16px rgb(31 36 33 / 0.05);
-  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  /* Följer med sidan (main.tsx), så att rubrikerna ser likadana ut på alla enheter. */
+  --serif: 'Newsreader Variable', Georgia, serif;
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   color-scheme: light;
@@ -202,7 +205,7 @@ main {
   font-size: 0.92rem;
 }
 .footer-inner {
-  max-width: 1100px;
+  max-width: var(--content);
   margin: 0 auto;
   display: grid;
   grid-template-columns: 1.4fr 1fr 1fr;
@@ -232,7 +235,7 @@ main {
   margin: 0 0 0.6rem;
 }
 .footer-note {
-  max-width: 1100px;
+  max-width: var(--content);
   margin: 2rem auto 0 !important;
   padding-top: 1rem;
   border-top: 1px solid var(--border);
@@ -505,14 +508,6 @@ input[type='checkbox'] {
 
 /* ---------- Startsidan ---------- */
 
-.eyebrow {
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--gold-text);
-  margin-bottom: 0.5rem;
-}
 .price {
   font-weight: 700;
 }
@@ -703,17 +698,6 @@ input[type='checkbox'] {
     background-position: -200% 0;
   }
 }
-.service-icon {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
 .section-head {
   display: flex;
   justify-content: space-between;
@@ -725,9 +709,6 @@ input[type='checkbox'] {
 .section-head h2 {
   font-size: clamp(1.6rem, 3vw, 2.1rem);
   margin: 0;
-}
-.section-head .eyebrow {
-  margin-bottom: 0.3rem;
 }
 .page.home {
   scroll-margin-top: 1.5rem;
@@ -744,113 +725,79 @@ input[type='checkbox'] {
   border-block: 1px solid var(--border);
 }
 .band > * {
-  max-width: 1100px;
+  max-width: var(--content);
   margin-inline: auto;
 }
 
-.service-grid {
+.price-list {
   list-style: none;
   padding: 0;
   margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 1rem;
-}
-.service-card {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: 1fr auto;
-  gap: 0.75rem 1rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1.2rem;
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s,
-    transform 0.15s;
-}
-.service-card:hover {
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
-  box-shadow: var(--shadow);
-  transform: translateY(-2px);
-}
-.service-body h3 {
-  margin: 0 0 0.2rem;
-}
-.service-body p {
-  margin: 0;
-  font-size: 0.9rem;
-}
-.service-foot {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
   border-top: 1px solid var(--border);
-  padding-top: 0.75rem;
 }
-.service-foot .price {
-  font-size: 1.1rem;
+.price-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.5rem 6rem auto;
+  gap: 0.25rem 1.5rem;
+  align-items: center;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
 }
-.service-foot .button {
-  margin-left: auto;
+.price-what {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: 0.15rem 1rem;
+  align-items: baseline;
 }
-.chip {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--muted);
-  background: var(--surface-2);
-  border-radius: 999px;
-  padding: 0.15rem 0.6rem;
+.price-list h3 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+.price-list p {
+  margin: 0;
+}
+.price-list .price,
+.price-time {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
 }
 
-.stylist-grid {
+.team {
   display: grid;
-  /* auto-fit: the cards stretch to fill the row instead of leaving an empty column. */
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.5rem;
 }
-.stylist-card {
+/* Raderna delas mellan frisörerna, så att lediga tider och knappar hamnar i linje. */
+.stylist {
   display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 4;
   justify-items: start;
-  gap: 0.25rem;
-  padding: 1.4rem;
+  gap: 0.75rem;
 }
-.portrait {
-  padding: 4px;
-  border-radius: 50%;
-  background: conic-gradient(from 140deg, var(--gold), var(--accent-soft), var(--gold));
-  margin-bottom: 0.4rem;
+.stylist header {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
 }
-.portrait .avatar {
-  border: 3px solid var(--surface);
-}
-.stylist-card h3 {
-  margin: 0.3rem 0 0;
-}
-.stylist-card .eyebrow {
+.stylist h3 {
+  font-size: 1.25rem;
   margin: 0;
 }
-.stylist-card p.muted {
-  font-size: 0.92rem;
-  margin-bottom: 0.25rem;
+.stylist p {
+  margin: 0;
 }
-.stylist-next {
-  margin: 0 0 0.6rem;
+.stylist .stylist-next {
   color: var(--accent);
   font-weight: 600;
-  min-height: 1.4em;
 }
 
 .visit-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  gap: 1rem;
-  align-items: stretch;
-}
-.visit-grid h3 {
-  margin-bottom: 0.75rem;
+  gap: 3.5rem;
+  align-items: start;
 }
 .hours-table {
   width: 100%;
@@ -883,16 +830,12 @@ input[type='checkbox'] {
 }
 .today-tag {
   margin-left: 0.5rem;
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--gold-text);
+  font-size: 0.85rem;
+  font-weight: 500;
 }
-.visit-card {
+.visit-place {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 1.25rem;
-  align-items: center;
 }
 .visit-info p {
   margin: 0 0 0.4rem;
@@ -902,9 +845,8 @@ input[type='checkbox'] {
 }
 .map-art {
   width: 100%;
-  height: 100%;
-  min-height: 160px;
-  border-radius: 10px;
+  aspect-ratio: 5 / 2;
+  border-radius: 8px;
 }
 .map-bg {
   fill: #efe9df;
@@ -932,23 +874,25 @@ input[type='checkbox'] {
 }
 
 .cta {
-  margin: 3rem 1.25rem 0;
-  max-width: 1100px;
-  margin-inline: auto;
-  text-align: center;
-  padding: 3rem 1.5rem;
-  border-radius: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem 2rem;
+  width: calc(100% - 2.5rem);
+  max-width: var(--content);
+  margin: 1rem auto 0;
+  padding: 2.25rem 2.5rem;
+  border-radius: var(--radius);
   color: #fff;
-  background:
-    radial-gradient(circle at 15% 20%, rgb(255 255 255 / 0.12), transparent 40%),
-    linear-gradient(135deg, var(--accent), #1d3b33);
+  background: var(--accent);
 }
 .cta h2 {
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  margin: 0 0 0.3rem;
 }
 .cta p {
-  color: rgb(255 255 255 / 0.8);
-  margin-bottom: 1.4rem;
+  margin: 0;
 }
 .button.light {
   background: #fff;
@@ -960,12 +904,8 @@ input[type='checkbox'] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .next-slot,
   .skeleton {
     animation: none;
-  }
-  .service-card {
-    transition: none;
   }
 }
 
@@ -1627,23 +1567,34 @@ input[type='checkbox'] {
   .steps {
     grid-template-columns: repeat(2, 1fr);
   }
-  .hero-inner,
   .visit-grid,
-  .visit-card {
-    grid-template-columns: 1fr;
+  .team {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .hero-inner {
-    padding: 3rem 1.25rem 3.5rem;
+  .visit-grid {
+    gap: 2rem;
   }
-  .hero-visual {
-    min-height: 300px;
+  .stylist {
+    grid-template-rows: none;
+    grid-row: auto;
   }
-  .perks {
-    grid-template-columns: 1fr;
-    margin-top: -1.5rem;
+  .price-list li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.6rem 1rem;
   }
-  .service-grid {
-    grid-template-columns: 1fr;
+  .price-what {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .price-time {
+    text-align: left;
+  }
+  .price-list .price {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .cta {
+    padding: 1.75rem 1.5rem;
   }
   .week-days {
     gap: 0.2rem;

@@ -5,7 +5,7 @@ import { zonedToUtc, type DayAvailability, type OpeningHours } from '@salon/shar
 import { spread } from '../components/AvailableTimes.tsx';
 import { relativeDay } from '../lib/format.ts';
 import { mockApi, renderApp, services, stylists } from '../test/utils.tsx';
-import { HomePage, iconFor, openStatus } from './HomePage.tsx';
+import { HomePage, openStatus } from './HomePage.tsx';
 
 // Tisdag 1 december 2026, i svensk tid.
 const at = (date: string, time: string) => {
@@ -47,15 +47,6 @@ describe('hjälpfunktioner', () => {
     const slots = Array.from({ length: 10 }, (_, i) => ({ startsAt: String(i), time: String(i), stylistIds: [] }));
     expect(spread(slots).map((s) => s.time)).toEqual(['0', '3', '6', '9']);
     expect(spread(slots.slice(0, 2))).toHaveLength(2);
-  });
-
-  it('väljer ikon efter tjänstens namn', () => {
-    expect(iconFor('Färgning')).toBe('color');
-    expect(iconFor('Slingor')).toBe('color');
-    expect(iconFor('Skäggtrimning')).toBe('beard');
-    expect(iconFor('Barnklippning')).toBe('child');
-    expect(iconFor('Herrklippning')).toBe('scissors');
-    expect(iconFor('Något nytt')).toBe('scissors');
   });
 
   it('skriver dagar som idag, imorgon eller datum', () => {
@@ -134,13 +125,17 @@ describe('HomePage', () => {
     expect(today).toHaveTextContent('09:00–18:00');
   });
 
-  it('visar tjänsterna som kort med pris, tid och bokningsknapp', async () => {
+  it('visar en prislista med tid, pris och bokningsknapp per tjänst', async () => {
     api();
     renderApp(<HomePage now={now} />);
 
-    expect(await screen.findByRole('heading', { name: 'Klippning' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Boka Färgning' })).toHaveAttribute('href', '/boka?tjanst=svc-farg');
-    expect(screen.getByText('1 h 30 min')).toBeInTheDocument();
+    const list = await screen.findByRole('list', { name: 'Prislista' });
+    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(services.length));
+    const link = within(list).getByRole('link', { name: 'Boka Färgning' });
+    expect(link).toHaveAttribute('href', '/boka?tjanst=svc-farg');
+    const row = link.closest('li') as HTMLElement;
+    expect(row).toHaveTextContent('1 h 30 min');
+    expect(row).toHaveTextContent(/\d kr/);
   });
 
   it('visar när varje frisör har tid härnäst', async () => {

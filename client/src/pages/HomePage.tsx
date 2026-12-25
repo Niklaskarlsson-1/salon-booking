@@ -58,47 +58,37 @@ export function HomePage({ now = new Date() }: { now?: Date }) {
 
       <section className="page home" id="tjanster">
         <div className="section-head">
-          <div>
-            <p className="eyebrow">Tjänster</p>
-            <h2>Priser och behandlingar</h2>
-          </div>
+          <h2>Priser och behandlingar</h2>
           <Link to="/boka" className="text-link">
-            Se alla lediga tider →
+            Se alla lediga tider
           </Link>
         </div>
         {services.isPending && <Loading />}
         <ErrorBox error={services.error} />
-        <ul className="service-grid">
-          {services.data?.map((s) => <ServiceCard key={s.id} service={s} />)}
+        <ul className="price-list" aria-label="Prislista">
+          {services.data?.map((s) => <PriceRow key={s.id} service={s} />)}
         </ul>
       </section>
 
       <section className="page home band" id="frisorer">
         <div className="section-head">
-          <div>
-            <p className="eyebrow">Teamet</p>
-            <h2>Våra frisörer</h2>
-          </div>
+          <h2>Våra frisörer</h2>
         </div>
         <ErrorBox error={stylists.error} />
-        <div className="stylist-grid">
+        <div className="team">
           {stylists.data?.map((s) => (
-            <StylistCard key={s.id} stylist={s} services={services.data ?? []} today={today} now={now} />
+            <StylistProfile key={s.id} stylist={s} services={services.data ?? []} today={today} now={now} />
           ))}
         </div>
       </section>
 
       <section className="page home" id="hitta-hit">
         <div className="section-head">
-          <div>
-            <p className="eyebrow">Besök oss</p>
-            <h2>Öppettider och hitta hit</h2>
-          </div>
+          <h2>Öppettider och hitta hit</h2>
         </div>
         <div className="visit-grid">
-          <div className="card">
-            <h3>Öppettider</h3>
-            <table className="hours-table">
+          <div>
+            <table className="hours-table" aria-label="Öppettider">
               <tbody>
                 {hours.data?.map((h) => {
                   const isToday = h.weekday === toZoned(now).weekday;
@@ -115,7 +105,7 @@ export function HomePage({ now = new Date() }: { now?: Date }) {
               </tbody>
             </table>
           </div>
-          <div className="card visit-card">
+          <div className="visit-place">
             <MapArt />
             <div className="visit-info">
               <h3>Salongen</h3>
@@ -135,8 +125,10 @@ export function HomePage({ now = new Date() }: { now?: Date }) {
       </section>
 
       <section className="cta">
-        <h2>Dags för en ny frisyr?</h2>
-        <p>Det tar en minut att boka, och du ser direkt vilka tider som är lediga.</p>
+        <div>
+          <h2>Dags för en ny frisyr?</h2>
+          <p>Det tar en minut att boka, och du ser direkt vilka tider som är lediga.</p>
+        </div>
         <Link to="/boka" className="button light large">
           Boka tid nu
         </Link>
@@ -174,40 +166,37 @@ function OpenStatus({ hours, now }: { hours: OpeningHours[]; now: Date }) {
   );
 }
 
-function ServiceCard({ service: s }: { service: Service }) {
+function PriceRow({ service: s }: { service: Service }) {
   return (
-    <li className="service-card">
-      <span className="service-icon" aria-hidden>
-        <Icon name={iconFor(s.name)} />
-      </span>
-      <div className="service-body">
+    <li>
+      <div className="price-what">
         <h3>{s.name}</h3>
         <p className="muted">{s.description}</p>
       </div>
-      <div className="service-foot">
-        <span className="price">{formatPrice(s.priceSek)}</span>
-        <span className="chip">{formatDuration(s.durationMin)}</span>
-        <Link to={`/boka?tjanst=${s.id}`} className="button small" aria-label={`Boka ${s.name}`}>
-          Boka
-        </Link>
-      </div>
+      <span className="price-time muted">{formatDuration(s.durationMin)}</span>
+      <span className="price">{formatPrice(s.priceSek)}</span>
+      <Link to={`/boka?tjanst=${s.id}`} className="button small" aria-label={`Boka ${s.name}`}>
+        Boka
+      </Link>
     </li>
   );
 }
 
-function StylistCard({ stylist: s, services, today, now }: { stylist: Stylist; services: Service[]; today: string; now: Date }) {
+function StylistProfile({ stylist: s, services, today, now }: { stylist: Stylist; services: Service[]; today: string; now: Date }) {
   // Frisörens första tjänst i prislistan, för att visa när hen har tid härnäst.
   const service = services.find((x) => s.serviceIds.includes(x.id));
   const { slot } = useNextSlot(service?.id ?? null, s.id, today);
   const firstName = s.name.split(' ')[0];
   return (
-    <article className="card stylist-card">
-      <div className="portrait">
-        <Avatar name={s.name} size={72} />
-      </div>
-      <h3>{s.name}</h3>
-      <p className="eyebrow">{s.title}</p>
-      <p className="muted">{s.bio}</p>
+    <article className="stylist">
+      <header>
+        <Avatar name={s.name} size={56} />
+        <div>
+          <h3>{s.name}</h3>
+          <p className="muted small">{s.title}</p>
+        </div>
+      </header>
+      <p>{s.bio}</p>
       <p className="stylist-next small">
         {slot && service ? (
           <>
@@ -224,58 +213,10 @@ function StylistCard({ stylist: s, services, today, now }: { stylist: Stylist; s
   );
 }
 
-// --- Ikoner och illustrationer ---------------------------------------------------
-
-type IconName = 'scissors' | 'color' | 'beard' | 'child';
-
-/** Väljer en ikon efter vad tjänsten heter. Allt som inte känns igen blir en sax. */
-export function iconFor(name: string): IconName {
-  const n = name.toLowerCase();
-  if (/färg|slingor|toning/.test(n)) return 'color';
-  if (/skägg|rakning/.test(n)) return 'beard';
-  if (/barn/.test(n)) return 'child';
-  return 'scissors';
-}
-
-function Icon({ name }: { name: IconName }) {
-  const paths: Record<IconName, React.ReactNode> = {
-    scissors: (
-      <>
-        <circle cx="6" cy="6" r="3" />
-        <circle cx="6" cy="18" r="3" />
-        <path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12" />
-      </>
-    ),
-    color: (
-      <>
-        <path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z" />
-        <path d="M9 15a3 3 0 003 3" />
-      </>
-    ),
-    beard: (
-      <>
-        <path d="M5 8v3a7 7 0 0014 0V8" />
-        <path d="M9 14c1 1 2 1.3 3 1.3s2-.3 3-1.3M8 5h8" />
-      </>
-    ),
-    child: (
-      <>
-        <circle cx="12" cy="9" r="5" />
-        <path d="M10 9h.01M14 9h.01M10.5 11.5a2 2 0 003 0M7 20c1-2.5 3-3.5 5-3.5s4 1 5 3.5" />
-      </>
-    ),
-  };
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      {paths[name]}
-    </svg>
-  );
-}
-
 /** En stiliserad karta (inga externa kartbilder behövs). */
 function MapArt() {
   return (
-    <svg className="map-art" viewBox="0 0 320 180" role="img" aria-label="Karta över området runt salongen">
+    <svg className="map-art" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Karta över området runt salongen">
       <rect width="320" height="180" className="map-bg" />
       <path d="M0 120 C80 100 140 150 220 110 S320 90 320 90" className="map-water" />
       <path d="M0 60H320M0 150H320M70 0V180M180 0V180M260 0V180M20 0L140 180" className="map-street" />

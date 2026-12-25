@@ -12,6 +12,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/newsreader": "^6.0.0",
     "@salon/shared": "*",
     "@tanstack/react-query": "^5.108.4",
     "react": "^18.3.1",
