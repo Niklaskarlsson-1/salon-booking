@@ -64,7 +64,7 @@ export function AvailableTimes({ services, stylists, now }: { services: Service[
             ))}
             <Link to={`/boka?tjanst=${service.id}&frisor=valfri`}>Fler dagar</Link>
           </div>
-          <ul className={`times-list${loading ? ' loading' : ''}`} aria-label="Frisörer och lediga tider" aria-busy={loading}>
+          <ul className="times-list" aria-label="Frisörer och lediga tider" aria-busy={loading}>
             {team.map((s) => (
               <li key={s.id}>
                 <div>
