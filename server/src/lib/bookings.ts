@@ -3,8 +3,10 @@ import {
   addDays,
   BOOKING_RULES,
   formatPrice,
+  holidayName,
   todayIn,
   toZoned,
+  weekdayOf,
   formatMinutes,
   type Booking,
   type DayAvailability,
@@ -96,6 +98,7 @@ export async function getAvailability(
 
   return dates.map((date) => ({
     date,
+    closed: holidayName(date) !== null || !stylists.some((s) => s.hours.some((h) => h.weekday === weekdayOf(date))),
     slots: isWithinHorizon(date, now) ? computeSlots({ date, durationMin: service.durationMin, stylists, now }) : [],
   }));
 }

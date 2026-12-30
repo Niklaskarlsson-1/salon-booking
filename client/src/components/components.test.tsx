@@ -36,6 +36,18 @@ describe('WeekStrip', () => {
   });
 });
 
+describe('WeekStrip på stängda dagar', () => {
+  it('skiljer på stängt och fullbokat', () => {
+    const days = [
+      { date: '2026-12-31', closed: true, slots: [] },
+      { date: '2027-01-02', closed: false, slots: [] },
+    ];
+    render(<WeekStrip from="2026-12-31" days={days} selected={null} onSelect={() => {}} onWeek={() => {}} now={new Date(at('2026-12-31', '08:00'))} />);
+    expect(screen.getByRole('button', { name: /Stängt/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Fullt/ })).toBeDisabled();
+  });
+});
+
 describe('SlotPicker', () => {
   it('grupperar tiderna i förmiddag, eftermiddag och kväll', () => {
     const slot = (time: string) => ({ startsAt: at('2026-12-01', time), time, stylistIds: ['a'] });
@@ -107,17 +119,23 @@ describe('DaySchedule', () => {
     render(<DaySchedule day={day} selectedId={null} onSelect={() => {}} now={new Date('2026-11-01')} />);
 
     const anna = screen.getByRole('list', { name: 'Schema för Anna Ek' });
-    const cia = screen.getByRole('listitem', { name: '10:00–11:00: Klippning, Cia' });
+    const cia = screen.getByRole('button', { name: 'Cia Klippning 10:00–11:00' });
     expect(anna).toContainElement(cia);
-    // 1 timme efter 09:00 och 60 minuter lång, med 1,2 pixlar per minut.
-    expect(cia).toHaveStyle({ top: '72px', height: '70px' });
+    // 1 timme efter 09:00 och 60 minuter lång, med 1,6 pixlar per minut.
+    expect(cia.closest('li')).toHaveStyle({ top: '96px', height: '94px' });
     expect(screen.getByTitle('Tandläkare')).toBeInTheDocument();
+  });
+
+  it('visar kundens namn även på korta bokningar', () => {
+    const short = booking({ id: 'b3', startsAt: at(date, '15:00'), endsAt: at(date, '15:20') });
+    render(<DaySchedule day={{ ...day, bookings: [short] }} selectedId={null} onSelect={() => {}} />);
+    expect(screen.getByRole('button', { name: /15:00–15:20/ })).toHaveTextContent('Kim Kund');
   });
 
   it('säger till när en bokning väljs', async () => {
     const onSelect = vi.fn();
     render(<DaySchedule day={day} selectedId={null} onSelect={onSelect} />);
-    await userEvent.click(screen.getByRole('listitem', { name: /14:00–14:30/ }));
+    await userEvent.click(screen.getByRole('button', { name: /14:00–14:30/ }));
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'b2' }));
   });
 });

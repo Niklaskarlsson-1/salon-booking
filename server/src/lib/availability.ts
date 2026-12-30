@@ -1,4 +1,4 @@
-import { BOOKING_RULES, formatMinutes, TIME_ZONE, weekdayOf, zonedToUtc, type Slot, type WorkingHours } from '@salon/shared';
+import { BOOKING_RULES, formatMinutes, holidayName, TIME_ZONE, weekdayOf, zonedToUtc, type Slot, type WorkingHours } from '@salon/shared';
 
 /** Ett upptaget intervall: en bokning eller ledighet. */
 export interface Busy {
@@ -32,9 +32,12 @@ const overlaps = (aStart: number, aEnd: number, b: Busy) => aStart < b.end.getTi
  * långt fram i tiden. Varje tid listar vilka frisörer som är lediga, så att
  * "valfri frisör" kan välja bland dem.
  *
+ * Helgdagar är salongen stängd, och då finns inga tider alls.
+ *
  * Ren funktion utan databas eller klocka, så att den är lätt att testa.
  */
 export function computeSlots(opts: SlotOptions): Slot[] {
+  if (holidayName(opts.date)) return [];
   const step = opts.stepMin ?? BOOKING_RULES.slotStepMin;
   const earliest = opts.now.getTime() + (opts.minNoticeMin ?? BOOKING_RULES.minNoticeMin) * 60_000;
   const tz = opts.timeZone ?? TIME_ZONE;

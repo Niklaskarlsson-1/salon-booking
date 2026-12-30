@@ -34,6 +34,14 @@ describe('computeSlots', () => {
     expect(computeSlots({ date: '2026-12-02', durationMin: 30, stylists: [stylist('a')], now: EVENING_BEFORE })).toEqual([]);
   });
 
+  it('ger inga tider på en helgdag, även om frisören har arbetstid', () => {
+    // Nyårsdagen 2027 är en fredag.
+    const s = stylist('a', { hours: [{ weekday: 5, startMin: 9 * 60, endMin: 11 * 60 }] });
+    const now = new Date('2026-12-30T12:00:00Z');
+    expect(computeSlots({ date: '2027-01-01', durationMin: 30, stylists: [s], now })).toEqual([]);
+    expect(computeSlots({ date: '2027-01-08', durationMin: 30, stylists: [s], now })).not.toEqual([]);
+  });
+
   it('hoppar över tider som krockar med bokningar', () => {
     const busy = [{ start: local('09:30'), end: local('10:00') }];
     const slots = computeSlots({ date: TUESDAY, durationMin: 30, stylists: [stylist('a', { busy })], now: EVENING_BEFORE });

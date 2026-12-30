@@ -5,7 +5,7 @@ import { zonedToUtc, type DayAvailability, type OpeningHours } from '@salon/shar
 import { spread } from '../components/AvailableTimes.tsx';
 import { relativeDay } from '../lib/format.ts';
 import { mockApi, renderApp, services, stylists } from '../test/utils.tsx';
-import { HomePage, openStatus } from './HomePage.tsx';
+import { HomePage, openStatus, upcomingHolidays } from './HomePage.tsx';
 
 // Tisdag 1 december 2026, i svensk tid.
 const at = (date: string, time: string) => {
@@ -25,20 +25,34 @@ const hours: OpeningHours[] = [
 
 describe('openStatus', () => {
   it('säger att det är öppet och när det stänger', () => {
-    expect(openStatus(hours, at('2026-12-01', '12:00'))).toEqual({ open: true, text: 'Öppet nu · stänger 18:00' });
+    expect(openStatus(hours, at('2026-12-01', '12:00'))).toEqual({ open: true, text: 'Öppet nu, stänger 18:00' });
   });
 
   it('säger när det öppnar senare samma dag', () => {
-    expect(openStatus(hours, at('2026-12-01', '07:30')).text).toBe('Stängt · öppnar idag 09:00');
+    expect(openStatus(hours, at('2026-12-01', '07:30')).text).toBe('Stängt, öppnar idag 09:00');
   });
 
   it('säger när det öppnar imorgon efter stängning', () => {
-    expect(openStatus(hours, at('2026-12-01', '18:00')).text).toBe('Stängt · öppnar imorgon 10:00');
+    expect(openStatus(hours, at('2026-12-01', '18:00')).text).toBe('Stängt, öppnar imorgon 10:00');
   });
 
   it('hoppar över stängda dagar till nästa öppning', () => {
     // Fredag kväll: lördag och söndag är stängda, så nästa öppning är måndag.
-    expect(openStatus(hours, at('2026-12-04', '20:00')).text).toBe('Stängt · öppnar måndag 09:00');
+    expect(openStatus(hours, at('2026-12-04', '20:00')).text).toBe('Stängt, öppnar måndag 09:00');
+  });
+});
+
+describe('helgdagar', () => {
+  it('har stängt på nyårsdagen fast det är en fredag', () => {
+    expect(openStatus(hours, at('2027-01-01', '12:00')).text).toBe('Stängt, öppnar måndag 09:00');
+  });
+
+  it('listar helgdagarna inom bokningstiden', () => {
+    expect(upcomingHolidays('2026-12-30')).toEqual([
+      { date: '2026-12-31', name: 'nyårsafton' },
+      { date: '2027-01-01', name: 'nyårsdagen' },
+      { date: '2027-01-06', name: 'trettondedag jul' },
+    ]);
   });
 });
 
@@ -68,8 +82,8 @@ describe('HomePage', () => {
       'GET /stylists': stylists,
       'GET /opening-hours': hours,
       'GET /availability': (_: unknown, url: URL): DayAvailability[] => [
-        { date: url.searchParams.get('from')!, slots: [] },
-        { date: '2026-12-02', slots: [{ startsAt: slotAt, time: '10:15', stylistIds: ['sty-anna'] }] },
+        { date: url.searchParams.get('from')!, closed: false, slots: [] },
+        { date: '2026-12-02', closed: false, slots: [{ startsAt: slotAt, time: '10:15', stylistIds: ['sty-anna'] }] },
       ],
     });
   }
@@ -119,7 +133,7 @@ describe('HomePage', () => {
     api();
     renderApp(<HomePage now={now} />);
 
-    expect(await screen.findByText('Öppet nu · stänger 18:00')).toBeInTheDocument();
+    expect(await screen.findByText('Öppet nu, stänger 18:00')).toBeInTheDocument();
     const today = screen.getByRole('row', { current: 'date' });
     expect(today).toHaveTextContent('Tisdag');
     expect(today).toHaveTextContent('09:00–18:00');

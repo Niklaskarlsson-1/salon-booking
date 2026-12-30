@@ -1,12 +1,17 @@
 import { Router } from 'express';
-import { availabilityQuerySchema, type OpeningHours, type Service, type Stylist } from '@salon/shared';
+import { type OpeningHours, type Service, type SiteInfo, type Stylist } from '@salon/shared';
+import { availabilityQuerySchema } from '@salon/shared/schemas';
 import { getAvailability } from '../lib/bookings.ts';
 import { parse } from '../lib/errors.ts';
 import type { Ctx } from '../app.ts';
 
 /** Det som syns utan inloggning: tjänster, frisörer, öppettider och lediga tider. */
-export function publicRoutes({ prisma, now }: Ctx) {
+export function publicRoutes({ prisma, mailer, now }: Ctx) {
   const r = Router();
+
+  r.get('/info', (_req, res) => {
+    res.json({ sendsMail: mailer.delivers } satisfies SiteInfo);
+  });
 
   r.get('/services', async (_req, res) => {
     const services = await prisma.service.findMany({ where: { active: true }, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }] });

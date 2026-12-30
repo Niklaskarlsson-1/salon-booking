@@ -2,18 +2,17 @@ import { Router } from 'express';
 import { z } from 'zod';
 import {
   addDays,
+  holidayName,
   isDateString,
-  serviceSchema,
-  stylistServicesSchema,
-  timeOffSchema,
   todayIn,
-  workingHoursSchema,
+  weekdayOf,
   zonedToUtc,
   type Overview,
   type ScheduleDay,
   type Service,
   type StylistDetails,
 } from '@salon/shared';
+import { serviceSchema, stylistServicesSchema, timeOffSchema, workingHoursSchema } from '@salon/shared/schemas';
 import { requireRole } from '../lib/auth.ts';
 import { bookingInclude, toBooking } from '../lib/bookings.ts';
 import { badRequest, notFound, parse } from '../lib/errors.ts';
@@ -44,14 +43,15 @@ export function scheduleRoutes({ prisma, now, demo }: Ctx) {
       include: bookingInclude,
       orderBy: { startsAt: 'asc' },
     });
-    const weekday = new Date(`${q.date}T00:00:00Z`).getUTCDay() || 7;
+    const weekday = weekdayOf(q.date);
+    const holiday = holidayName(q.date) !== null;
 
     const body: ScheduleDay = {
       date: q.date,
       stylists: stylists.map((s) => ({
         id: s.id,
         name: s.name,
-        hours: s.hours.filter((h) => h.weekday === weekday).map(({ weekday, startMin, endMin }) => ({ weekday, startMin, endMin })),
+        hours: s.hours.filter((h) => !holiday && h.weekday === weekday).map(({ weekday, startMin, endMin }) => ({ weekday, startMin, endMin })),
         timeOff: s.timeOff.map((t) => ({ id: t.id, startsAt: t.startsAt.toISOString(), endsAt: t.endsAt.toISOString(), reason: t.reason })),
       })),
       bookings: bookings.map((b) => toBooking(b, user, now(), demo)),
@@ -82,6 +82,10 @@ export function adminRoutes({ prisma, now, demo }: Ctx) {
       prisma.booking.findMany({ where: { status: 'BOOKED', startsAt: { gte: current } }, include: bookingInclude, orderBy: { startsAt: 'asc' }, take: 8 }),
     ]);
 
+    const openWeekdays = Array.from({ length: 7 }, (_, i) => addDays(today, i))
+      .filter((date) => !holidayName(date))
+      .map(weekdayOf);
+
     const sum = (list: { priceSek: number }[]) => list.reduce((s, b) => s + b.priceSek, 0);
     const body: Overview = {
       today: { bookings: todays.length, revenueSek: sum(todays) },
@@ -90,8 +94,8 @@ export function adminRoutes({ prisma, now, demo }: Ctx) {
       utilisation: stylists.map((s) => ({
         stylistId: s.id,
         name: s.name,
-        // Sju dagar i följd innehåller varje veckodag en gång, så det är veckoschemats summa.
-        workingMin: s.hours.reduce((m, h) => m + h.endMin - h.startMin, 0),
+        // Sju dagar i följd innehåller varje veckodag en gång. Helgdagar räknas bort.
+        workingMin: s.hours.filter((h) => openWeekdays.includes(h.weekday)).reduce((m, h) => m + h.endMin - h.startMin, 0),
         bookedMin: upcomingWeek.filter((b) => b.stylistId === s.id).reduce((m, b) => m + minutesBetween(b.startsAt, b.endsAt), 0),
       })),
       upcoming: upcoming.map((b) => toBooking(b, req.user!, current, demo)),

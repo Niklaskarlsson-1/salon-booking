@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createBookingSchema } from '@salon/shared';
+import { createBookingSchema } from '@salon/shared/schemas';
 import { requireUser } from '../lib/auth.ts';
 import { bookingInclude, canCancel, createBooking, sendCancellation, sendConfirmation, toBooking } from '../lib/bookings.ts';
 import { conflict, forbidden, notFound, parse } from '../lib/errors.ts';

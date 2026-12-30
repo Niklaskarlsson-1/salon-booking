@@ -2,9 +2,11 @@ import { Link } from 'react-router-dom';
 import { BookingCard } from '../components/BookingCard.tsx';
 import { Empty, ErrorBox, Loading } from '../components/ui.tsx';
 import { useMyBookings } from '../lib/queries.ts';
+import { useTitle } from '../lib/useTitle.ts';
 
 export function MyBookingsPage() {
   const { data, isPending, error } = useMyBookings();
+  useTitle('Mina bokningar');
   const now = new Date();
   const upcoming = (data ?? [])
     .filter((b) => b.status === 'BOOKED' && new Date(b.startsAt) > now)

@@ -94,7 +94,7 @@ describe('tjänster', () => {
     await seedSalon();
     const { app } = makeApp();
     const admin = await loginAs(app, 'admin@salong.test');
-    const res = await admin.post('/api/admin/services').send({ name: '', durationMin: 25, priceSek: -5 });
+    const res = await admin.post('/api/admin/services').send({ name: '', durationMin: 22, priceSek: -5 });
     expect(res.status).toBe(400);
     expect(Object.keys(res.body.fields).sort()).toEqual(['durationMin', 'name', 'priceSek']);
   });

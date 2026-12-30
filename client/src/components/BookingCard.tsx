@@ -11,7 +11,7 @@ export function BookingCard({ booking, now = new Date() }: { booking: Booking; n
   const upcoming = booking.status === 'BOOKED' && new Date(booking.startsAt) > now;
 
   return (
-    <article className={`card booking-card${booking.status === 'CANCELLED' ? ' cancelled' : ''}`}>
+    <article className={`booking-card${booking.status === 'CANCELLED' ? ' cancelled' : ''}`}>
       <div className="booking-when">
         <span className="booking-time">{formatTime(booking.startsAt)}</span>
         <span className="muted small">{formatInstantDate(booking.startsAt)}</span>
@@ -19,7 +19,7 @@ export function BookingCard({ booking, now = new Date() }: { booking: Booking; n
       <div className="booking-what">
         <strong>{booking.service.name}</strong>
         <span className="muted">
-          hos {booking.stylist.name} · {formatPrice(booking.priceSek)}
+          hos {booking.stylist.name}, {formatPrice(booking.priceSek)}
         </span>
         {booking.status === 'CANCELLED' && <span className="badge">Avbokad</span>}
       </div>
@@ -32,12 +32,12 @@ export function BookingCard({ booking, now = new Date() }: { booking: Booking; n
                 <button className="button small danger" onClick={() => cancel.mutate(booking.id)} disabled={cancel.isPending}>
                   {cancel.isPending ? 'Avbokar…' : 'Ja, avboka'}
                 </button>
-                <button className="button small ghost" onClick={() => setConfirming(false)} disabled={cancel.isPending}>
+                <button className="button small" onClick={() => setConfirming(false)} disabled={cancel.isPending}>
                   Nej
                 </button>
               </>
             ) : (
-              <button className="button small ghost" onClick={() => setConfirming(true)}>
+              <button className="button small" onClick={() => setConfirming(true)}>
                 Avboka
               </button>
             )

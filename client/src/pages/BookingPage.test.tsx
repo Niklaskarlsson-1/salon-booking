@@ -17,7 +17,7 @@ function availability(_body: unknown, url: URL): DayAvailability[] {
             { startsAt: zonedToUtc(date, 870).toISOString(), time: '14:30', stylistIds: ['sty-anna', 'sty-bo'] },
           ]
         : [];
-    return { date, slots };
+    return { date, closed: false, slots };
   });
 }
 
@@ -68,11 +68,12 @@ describe('bokningsflödet', () => {
     api(null);
     renderApp(<BookingPage />, { route: '/boka?tjanst=svc-klipp&frisor=sty-anna' });
 
-    const days = await screen.findAllByRole('radio');
+    const list = await screen.findByRole('group', { name: 'Välj dag' });
     await screen.findByRole('button', { name: '10:00' });
-    expect(days[0]).toHaveAccessibleName(/2 lediga tider/);
+    const days = within(list).getAllByRole('button');
+    expect(days[0]).toHaveAccessibleName(/2 tider/);
     expect(days[1]).toBeDisabled();
-    expect(days[1]).toHaveAccessibleName(/inga lediga tider/);
+    expect(days[1]).toHaveAccessibleName(/Fullt/);
   });
 
   it('bokar och går till bekräftelsen när man är inloggad', async () => {

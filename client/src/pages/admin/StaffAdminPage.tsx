@@ -6,17 +6,18 @@ import {
   parseMinutes,
   todayIn,
   WEEKDAYS,
-  workingHoursSchema,
   zonedToUtc,
   type StylistDetails,
   type WorkingHours,
 } from '@salon/shared';
-import { Avatar } from '../../components/Avatar.tsx';
+import { workingHoursSchema } from '@salon/shared/schemas';
 import { ErrorBox, Loading } from '../../components/ui.tsx';
 import { formatInstantDate, formatTime } from '../../lib/format.ts';
 import { useAddTimeOff, useAdminServices, useAdminStylists, useDeleteTimeOff, useSaveHours, useSaveStylistServices } from '../../lib/queries.ts';
+import { useTitle } from '../../lib/useTitle.ts';
 
 export function StaffAdminPage() {
+  useTitle('Personal');
   const { data, isPending, error } = useAdminStylists();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const stylist = data?.find((s) => s.id === selectedId) ?? data?.[0];
@@ -26,10 +27,10 @@ export function StaffAdminPage() {
       <h1>Personal</h1>
       {isPending && <Loading />}
       <ErrorBox error={error} />
-      <div className="pills" role="tablist" aria-label="Frisörer">
+      <div className="tabs" role="group" aria-label="Frisörer">
         {data?.map((s) => (
-          <button key={s.id} role="tab" aria-selected={s.id === stylist?.id} className="pill" onClick={() => setSelectedId(s.id)}>
-            <Avatar name={s.name} size={24} /> {s.name}
+          <button key={s.id} aria-pressed={s.id === stylist?.id} className="tab" onClick={() => setSelectedId(s.id)}>
+            {s.name}
           </button>
         ))}
       </div>
@@ -70,7 +71,7 @@ function HoursEditor({ stylist }: { stylist: StylistDetails }) {
   }
 
   return (
-    <section className="card">
+    <section>
       <h2>Arbetstider</h2>
       <p className="muted small">Flera pass samma dag ger en rast mellan dem. Ändringar påverkar lediga tider direkt.</p>
       <div className="hours-editor">
@@ -118,11 +119,11 @@ function HoursEditor({ stylist }: { stylist: StylistDetails }) {
           {save.isPending ? 'Sparar…' : 'Spara arbetstider'}
         </button>
         {dirty && (
-          <button className="button ghost" onClick={() => setHours(stylist.hours)}>
+          <button className="button" onClick={() => setHours(stylist.hours)}>
             Ångra
           </button>
         )}
-        {saved && !dirty && <span className="success small">Sparat ✓</span>}
+        {saved && !dirty && <span className="success small">Sparat</span>}
       </div>
     </section>
   );
@@ -135,7 +136,7 @@ function ServicesEditor({ stylist }: { stylist: StylistDetails }) {
   const dirty = ids.size !== stylist.serviceIds.length || stylist.serviceIds.some((id) => !ids.has(id));
 
   return (
-    <section className="card">
+    <section>
       <h2>Tjänster</h2>
       <div className="checks">
         {services.data?.map((s) => (
@@ -186,7 +187,7 @@ function TimeOffEditor({ stylist }: { stylist: StylistDetails }) {
   const conflicts = add.data?.conflictingBookings ?? 0;
 
   return (
-    <section className="card">
+    <section>
       <h2>Ledighet</h2>
       {stylist.timeOff.length === 0 ? (
         <p className="muted small">Ingen planerad ledighet.</p>
@@ -196,7 +197,7 @@ function TimeOffEditor({ stylist }: { stylist: StylistDetails }) {
             <li key={t.id}>
               <span>
                 {formatInstantDate(t.startsAt)}, {formatTime(t.startsAt)}–{formatTime(t.endsAt)}
-                {t.reason && <span className="muted"> · {t.reason}</span>}
+                {t.reason && <span className="muted"> ({t.reason})</span>}
               </span>
               <button className="icon-button small" onClick={() => remove.mutate(t.id, { onSuccess: () => add.reset() })} disabled={remove.isPending} aria-label="Ta bort ledighet">
                 ×

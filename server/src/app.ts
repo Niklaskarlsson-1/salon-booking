@@ -75,9 +75,14 @@ export function createApp(deps: AppDeps) {
   app.use('/api', api);
 
   if (deps.clientDist && existsSync(deps.clientDist)) {
-    app.use(express.static(deps.clientDist, { index: false, maxAge: '1h' }));
+    const dist = deps.clientDist;
+    // Filerna i assets får nytt namn när innehållet ändras, så webbläsaren kan spara dem länge.
+    app.use('/assets', express.static(path.join(dist, 'assets'), { immutable: true, maxAge: '1y' }), (_req, res) => {
+      res.sendStatus(404);
+    });
+    app.use(express.static(dist, { index: false, maxAge: '1h' }));
     // Alla andra adresser hanteras av React Router.
-    app.get('/{*path}', (_req, res) => res.sendFile(path.join(deps.clientDist!, 'index.html')));
+    app.get('/{*path}', (_req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(dist, 'index.html')));
   }
 
   app.use(errorHandler);

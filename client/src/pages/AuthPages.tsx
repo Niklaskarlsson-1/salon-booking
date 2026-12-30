@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { fieldErrors, loginSchema, registerSchema } from '@salon/shared';
+import { fieldErrors, loginSchema, registerSchema } from '@salon/shared/schemas';
 import { ErrorBox, Field, fieldError } from '../components/ui.tsx';
 import { ApiError } from '../lib/api.ts';
 import { useLogin, useMe, useRegister } from '../lib/queries.ts';
+import { useTitle } from '../lib/useTitle.ts';
 
 /**
  * Vart man ska efter inloggning. Bara interna adresser, så att en länk inte kan
@@ -27,6 +28,7 @@ function useNext() {
 }
 
 export function LoginPage() {
+  useTitle('Logga in');
   const { data: me } = useMe();
   const login = useLogin();
   const navigate = useNavigate();
@@ -67,7 +69,7 @@ export function LoginPage() {
           ))}
         </ul>
       </section>
-      <form className="card form" onSubmit={submit} noValidate>
+      <form className="form" onSubmit={submit} noValidate>
         <Field
           label="E-post"
           type="email"
@@ -97,6 +99,7 @@ export function LoginPage() {
 }
 
 export function RegisterPage() {
+  useTitle('Skapa konto');
   const { data: me } = useMe();
   const register = useRegister();
   const navigate = useNavigate();
@@ -119,7 +122,7 @@ export function RegisterPage() {
     <section className="page narrow">
       <h1>Skapa konto</h1>
       <p className="muted">Salongen är ett demoprojekt. Kontot och dina bokningar raderas automatiskt efter ungefär ett dygn.</p>
-      <form className="card form" onSubmit={submit} noValidate>
+      <form className="form" onSubmit={submit} noValidate>
         <Field label="Namn" autoComplete="name" value={form.name} onChange={set('name')} error={fieldError('name', errors, register.error)} />
         <Field
           label="E-post"

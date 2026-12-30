@@ -3,7 +3,7 @@
  * Kan köras flera gånger. Exempelbokningar skapas bara om det inte finns några bokningar.
  */
 import { PrismaClient, type Role } from '@prisma/client';
-import { addDays, todayIn, zonedToUtc } from '@salon/shared';
+import { addDays, holidayName, todayIn, weekdayOf, zonedToUtc } from '@salon/shared';
 import { computeSlots } from '../src/lib/availability.ts';
 import { hashPassword } from '../src/lib/auth.ts';
 import { VISITOR_HOURS } from '../src/lib/demo.ts';
@@ -37,7 +37,7 @@ const stylists = [
     id: 'sty-elin',
     name: 'Elin Holm',
     title: 'Salongsansvarig',
-    bio: 'Har klippt i 15 år och älskar precisa, tidlösa frisyrer.',
+    bio: 'Klipper kort och långt. Driver salongen sedan 2011.',
     email: 'elin@salongen.test',
     services: ['svc-herr', 'svc-dam', 'svc-tvatt', 'svc-farg', 'svc-slingor', 'svc-barn'],
     hours: [...weekdays(1, 5, [[h(9), h(12)], [h(13), h(18)]]), { weekday: 6, startMin: h(10), endMin: h(15) }],
@@ -46,7 +46,7 @@ const stylists = [
     id: 'sty-omar',
     name: 'Omar Said',
     title: 'Barberare',
-    bio: 'Specialist på fades, skägg och klassiska herrfrisyrer.',
+    bio: 'Skägg, fades och korta klippningar.',
     email: 'omar@salongen.test',
     services: ['svc-herr', 'svc-skagg', 'svc-barn', 'svc-dam'],
     hours: weekdays(2, 6, [[h(10), h(14)], [h(14) + 30, h(19)]]),
@@ -55,30 +55,31 @@ const stylists = [
     id: 'sty-sara',
     name: 'Sara Lind',
     title: 'Färgspecialist',
-    bio: 'Brinner för färg, från naturliga toner till modiga förvandlingar.',
+    bio: 'Färg och slingor. Boka gärna god tid för en större förändring.',
     email: 'sara@salongen.test',
     services: ['svc-dam', 'svc-tvatt', 'svc-farg', 'svc-slingor'],
     hours: weekdays(1, 4, [[h(8), h(16)]]),
   },
 ];
 
+// Numren är reserverade av PTS för påhittade personer, så de går inte till någon.
 const customers = [
-  { name: 'Kim Kund', email: 'kund@salongen.test', phone: '070-123 45 67' },
-  { name: 'Anna Berg', email: 'anna@exempel.test', phone: '070-111 22 33' },
-  { name: 'Johan Ek', email: 'johan@exempel.test', phone: '073-444 55 66' },
+  { name: 'Kim Kund', email: 'kund@salongen.test', phone: '070-174 06 05' },
+  { name: 'Anna Berg', email: 'anna@exempel.test', phone: '070-174 06 06' },
+  { name: 'Johan Ek', email: 'johan@exempel.test', phone: '070-174 06 07' },
   { name: 'Maja Nord', email: 'maja@exempel.test', phone: null },
-  { name: 'Ali Hassan', email: 'ali@exempel.test', phone: '076-777 88 99' },
-  { name: 'Sofia Lund', email: 'sofia@exempel.test', phone: '070-222 33 44' },
+  { name: 'Ali Hassan', email: 'ali@exempel.test', phone: '070-174 06 08' },
+  { name: 'Sofia Lund', email: 'sofia@exempel.test', phone: '070-174 06 09' },
   { name: 'Erik Sand', email: 'erik@exempel.test', phone: null },
-  { name: 'Nora Vik', email: 'nora@exempel.test', phone: '072-555 66 77' },
-  { name: 'Leo Strand', email: 'leo@exempel.test', phone: '070-888 99 00' },
+  { name: 'Nora Vik', email: 'nora@exempel.test', phone: '070-174 06 10' },
+  { name: 'Leo Strand', email: 'leo@exempel.test', phone: '070-174 06 11' },
   { name: 'Ella Dahl', email: 'ella@exempel.test', phone: null },
 ];
 
 export async function seed(prisma: PrismaClient, now = new Date()) {
   const passwordHash = await hashPassword(DEMO_PASSWORD);
   const upsertUser = (email: string, name: string, role: Role, phone: string | null = null) =>
-    prisma.user.upsert({ where: { email }, update: { name, role }, create: { email, name, role, phone, passwordHash } });
+    prisma.user.upsert({ where: { email }, update: { name, role, phone }, create: { email, name, role, phone, passwordHash } });
 
   await upsertUser('admin@salongen.test', 'Admin', 'ADMIN');
 
@@ -134,6 +135,7 @@ export async function resetDemo(prisma: PrismaClient, now = new Date()) {
     for (const s of stylists) {
       const stylistId = s.id;
       if (!(await tx.stylist.count({ where: { id: stylistId } }))) continue;
+      await tx.stylist.update({ where: { id: stylistId }, data: { name: s.name, title: s.title, bio: s.bio } });
       await tx.workingHours.deleteMany({ where: { stylistId } });
       await tx.workingHours.createMany({ data: s.hours.map((x) => ({ ...x, stylistId })) });
       await tx.stylistService.deleteMany({ where: { stylistId } });
@@ -192,8 +194,9 @@ async function seedBookings(prisma: PrismaClient, customerIds: string[], now: Da
     }
   }
 
-  // Elin är ledig förmiddagen nästa fredag, som exempel på ledighet.
-  const friday = addDays(today, ((5 - (new Date(`${today}T00:00:00Z`).getUTCDay() || 7) + 7) % 7) || 7);
+  // Elin är ledig förmiddagen nästa fredag som inte är helgdag, som exempel på ledighet.
+  let friday = addDays(today, (5 - weekdayOf(today) + 7) % 7 || 7);
+  while (holidayName(friday)) friday = addDays(friday, 7);
   await prisma.timeOff.create({
     data: { stylistId: 'sty-elin', startsAt: zonedToUtc(friday, h(8)), endsAt: zonedToUtc(friday, h(12)), reason: 'Utbildning' },
   });

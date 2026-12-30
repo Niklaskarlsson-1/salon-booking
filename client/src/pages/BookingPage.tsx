@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { formatDuration, formatPrice, todayIn, type Service, type Stylist } from '@salon/shared';
-import { Avatar } from '../components/Avatar.tsx';
 import { SlotPicker, WeekStrip } from '../components/TimePicker.tsx';
 import { Empty, ErrorBox, Loading } from '../components/ui.tsx';
 import { ApiError } from '../lib/api.ts';
 import { formatDate, formatInstantDate, formatTime } from '../lib/format.ts';
 import { useAvailability, useCreateBooking, useMe, useServices, useStylists } from '../lib/queries.ts';
+import { useTitle } from '../lib/useTitle.ts';
 
 const ANY = 'valfri';
 
@@ -35,14 +35,23 @@ export function BookingPage() {
     setParams(next);
   }
 
-  if (services.isPending || stylists.isPending) return <Loading />;
-  if (services.error || stylists.error) return <ErrorBox error={services.error ?? stylists.error} />;
+  useTitle('Boka tid');
+
+  if (!services.data || !stylists.data) {
+    const error = services.error ?? stylists.error;
+    return (
+      <section className="page">
+        <h1>Boka tid</h1>
+        {error ? <ErrorBox error={error} /> : <Loading />}
+      </section>
+    );
+  }
 
   const step = !service ? 1 : !stylistParam ? 2 : !startsAt ? 3 : 4;
   const stylistLabel = stylistParam === ANY ? 'Valfri frisör' : stylist?.name;
 
   return (
-    <section className="page booking">
+    <section className="page">
       <h1>Boka tid</h1>
       <ol className="steps" aria-label="Steg">
         <StepSummary n={1} step={step} title="Tjänst" value={service?.name} onEdit={() => update({ tjanst: null, tid: null })} />
@@ -83,11 +92,10 @@ function StepSummary({ n, step, title, value, onEdit }: { n: number; step: numbe
   const state = n < step ? 'done' : n === step ? 'current' : 'todo';
   return (
     <li className={`step ${state}`} aria-current={state === 'current' ? 'step' : undefined}>
-      <span className="step-number">{state === 'done' ? '✓' : n}</span>
-      <span className="step-text">
-        <span className="step-title">{title}</span>
-        {state === 'done' && value && <span className="step-value">{value}</span>}
+      <span className="step-title">
+        {n}. {title}
       </span>
+      {state === 'done' && value && <span className="step-value">{value}</span>}
       {state === 'done' && onEdit && (
         <button className="link-button small" onClick={onEdit} aria-label={`Ändra ${title.toLowerCase()}`}>
           Ändra
@@ -101,7 +109,7 @@ function ChooseService({ services, stylist, onChoose }: { services: Service[]; s
   const list = stylist ? services.filter((s) => stylist.serviceIds.includes(s.id)) : services;
   return (
     <div className="choices">
-      <h2>Vad vill du boka?{stylist && <span className="muted"> hos {stylist.name}</span>}</h2>
+      <h2>Vad vill du boka{stylist && ` hos ${stylist.name}`}?</h2>
       {list.map((s) => (
         <button key={s.id} className="choice" onClick={() => onChoose(s)}>
           <span className="choice-main">
@@ -123,9 +131,6 @@ function ChooseStylist({ stylists, onChoose }: { stylists: Stylist[]; onChoose: 
     <div className="choices">
       <h2>Vem vill du gå till?</h2>
       <button className="choice" onClick={() => onChoose(ANY)}>
-        <span className="avatar any" aria-hidden>
-          ★
-        </span>
         <span className="choice-main">
           <strong>Valfri frisör</strong>
           <span className="muted">Flest lediga tider. Vi väljer den som är ledig.</span>
@@ -133,7 +138,6 @@ function ChooseStylist({ stylists, onChoose }: { stylists: Stylist[]; onChoose: 
       </button>
       {stylists.map((s) => (
         <button key={s.id} className="choice" onClick={() => onChoose(s.id)}>
-          <Avatar name={s.name} size={44} />
           <span className="choice-main">
             <strong>{s.name}</strong>
             <span className="muted">{s.title}</span>
@@ -165,7 +169,7 @@ function ChooseTime({ service, stylistId, from, date, onWeek, onDate, onChoose }
   return (
     <div>
       <h2>Välj tid</h2>
-      <WeekStrip from={from} days={availability.isPlaceholderData ? undefined : days} selected={selected} onSelect={onDate} onWeek={onWeek} />
+      <WeekStrip from={from} days={availability.isPlaceholderData ? undefined : days} selected={selected} onSelect={onDate} onWeek={onWeek} closedLabel={stylistId ? 'Inte här' : 'Stängt'} />
       <ErrorBox error={availability.error} />
       {availability.isPending && <Loading label="Hämtar lediga tider…" />}
       {weekIsEmpty && <Empty>Inga lediga tider den här veckan. Prova nästa vecka.</Empty>}
@@ -199,7 +203,7 @@ function Confirm({ service, stylistId, stylistLabel, startsAt, onChangeTime }: C
   return (
     <div className="confirm">
       <h2>Stämmer det här?</h2>
-      <dl className="card summary">
+      <dl className="summary">
         <div>
           <dt>Tjänst</dt>
           <dd>
@@ -247,13 +251,13 @@ function Confirm({ service, stylistId, stylistLabel, startsAt, onChangeTime }: C
           <p className="muted small center">Bokar som {me.name}. Du kan avboka fram till två timmar innan.</p>
         </form>
       ) : (
-        <div className="card login-prompt">
+        <div className="login-prompt">
           <p>Logga in eller skapa ett konto för att boka. Dina val sparas.</p>
           <div className="row">
             <Link className="button primary" to={`/logga-in?next=${next}`}>
               Logga in
             </Link>
-            <Link className="button ghost" to={`/skapa-konto?next=${next}`}>
+            <Link className="button" to={`/skapa-konto?next=${next}`}>
               Skapa konto
             </Link>
           </div>

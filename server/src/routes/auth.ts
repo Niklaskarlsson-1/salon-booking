@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
-import { loginSchema, registerSchema } from '@salon/shared';
+import { loginSchema, registerSchema } from '@salon/shared/schemas';
 import {
   createSession,
   deleteSession,

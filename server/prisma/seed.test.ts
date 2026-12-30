@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { holidayName, todayIn, zonedToUtc } from '@salon/shared';
 import { createUser, NOW, prisma, resetDb } from '../src/test/helpers.ts';
 import { resetDemo, seed } from './seed.ts';
 
@@ -15,6 +16,14 @@ describe('exempeldata', () => {
     expect(await prisma.booking.count()).toBeGreaterThan(30);
     // Demokunden ska kunna boka själv, utan att redan ha nått maxgränsen.
     expect(await prisma.booking.count({ where: { customer: { email: 'kund@salongen.test' } } })).toBe(0);
+  });
+
+  it('lägger inga bokningar på helgdagar', async () => {
+    const newYear = zonedToUtc('2026-12-30', 8 * 60);
+    await seed(prisma, newYear);
+    const dates = (await prisma.booking.findMany()).map((b) => todayIn(b.startsAt));
+    expect(new Set(dates)).toContain('2026-12-30');
+    expect(dates.filter(holidayName)).toEqual([]);
   });
 
   it('kan köras flera gånger utan att skapa dubletter', async () => {

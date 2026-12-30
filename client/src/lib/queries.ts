@@ -1,21 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   Booking,
-  CreateBookingInput,
   DayAvailability,
-  LoginInput,
   OpeningHours,
   Overview,
-  RegisterInput,
   ScheduleDay,
   Service,
-  ServiceInput,
+  SiteInfo,
   Stylist,
   StylistDetails,
   TimeOff,
   User,
   WorkingHours,
 } from '@salon/shared';
+import type { CreateBookingInput, LoginInput, RegisterInput, ServiceInput } from '@salon/shared/schemas';
 import { BOOKING_RULES } from '@salon/shared';
 import { api, query } from './api.ts';
 
@@ -63,6 +61,8 @@ export function useLogout() {
 export const useServices = () => useQuery({ queryKey: ['services'], queryFn: () => api<Service[]>('/services') });
 export const useStylists = () => useQuery({ queryKey: ['stylists'], queryFn: () => api<Stylist[]>('/stylists') });
 export const useOpeningHours = () => useQuery({ queryKey: ['opening-hours'], queryFn: () => api<OpeningHours[]>('/opening-hours') });
+
+export const useSiteInfo = () => useQuery({ queryKey: ['info'], queryFn: () => api<SiteInfo>('/info'), staleTime: Infinity });
 
 export function useAvailability(serviceId: string | null, stylistId: string | null, from: string, days = 7) {
   return useQuery({

@@ -8,10 +8,12 @@ interface WeekStripProps {
   onSelect: (date: string) => void;
   onWeek: (from: string) => void;
   now?: Date;
+  /** Texten på en dag då ingen arbetar. */
+  closedLabel?: string;
 }
 
 /** En vecka i taget, med antal lediga tider per dag. Dagar utan tider går inte att välja. */
-export function WeekStrip({ from, days, selected, onSelect, onWeek, now = new Date() }: WeekStripProps) {
+export function WeekStrip({ from, days, selected, onSelect, onWeek, now = new Date(), closedLabel = 'Stängt' }: WeekStripProps) {
   const today = todayIn(now);
   const lastBookable = addDays(today, BOOKING_RULES.horizonDays);
   const canGoBack = from > today;
@@ -31,23 +33,23 @@ export function WeekStrip({ from, days, selected, onSelect, onWeek, now = new Da
           ›
         </button>
       </div>
-      <div className="week-days" role="radiogroup" aria-label="Välj dag">
+      <div className="week-days" role="group" aria-label="Välj dag">
         {dates.map((date) => {
-          const count = days?.find((d) => d.date === date)?.slots.length;
+          const day = days?.find((d) => d.date === date);
+          const count = day?.slots.length;
           const loading = count === undefined;
+          const none = day?.closed ? closedLabel : 'Fullt';
           return (
             <button
               key={date}
-              role="radio"
-              aria-checked={selected === date}
-              aria-label={`${formatDate(date)}, ${loading ? 'laddar' : count ? `${count} lediga tider` : 'inga lediga tider'}`}
-              className={`day${selected === date ? ' selected' : ''}`}
+              aria-pressed={selected === date}
+              className="day"
               disabled={!count}
               onClick={() => onSelect(date)}
             >
               <span className="day-name">{formatWeekdayShort(date)}</span>
               <span className="day-number">{dayOfMonth(date)}</span>
-              <span className="day-count">{loading ? '…' : count ? `${count} tider` : 'Fullt'}</span>
+              <span className="day-count">{loading ? '…' : count ? `${count} ${count === 1 ? 'tid' : 'tider'}` : none}</span>
             </button>
           );
         })}

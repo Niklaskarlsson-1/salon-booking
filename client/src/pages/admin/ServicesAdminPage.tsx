@@ -1,9 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { fieldErrors, formatDuration, formatPrice, serviceSchema, type Service } from '@salon/shared';
+import { BOOKING_RULES, formatDuration, formatPrice, type Service } from '@salon/shared';
+import { fieldErrors, serviceSchema } from '@salon/shared/schemas';
 import { ErrorBox, Field, fieldError, Loading } from '../../components/ui.tsx';
 import { useAdminServices, useSaveService } from '../../lib/queries.ts';
+import { useTitle } from '../../lib/useTitle.ts';
 
 export function ServicesAdminPage() {
+  useTitle('Tjänster');
   const { data, isPending, error } = useAdminServices();
   const [editing, setEditing] = useState<string | 'new' | null>(null);
 
@@ -20,7 +23,7 @@ export function ServicesAdminPage() {
 
       {editing === 'new' && <ServiceForm onDone={() => setEditing(null)} />}
 
-      <div className="stack">
+      <div className="admin-list">
         {data?.map((s) =>
           editing === s.id ? (
             <ServiceForm key={s.id} service={s} onDone={() => setEditing(null)} />
@@ -36,7 +39,7 @@ export function ServicesAdminPage() {
 function ServiceRow({ service, onEdit }: { service: Service; onEdit: () => void }) {
   const save = useSaveService();
   return (
-    <article className={`card admin-row${service.active ? '' : ' inactive'}`}>
+    <article className={`admin-row${service.active ? '' : ' inactive'}`}>
       <div className="grow">
         <strong>{service.name}</strong>
         {!service.active && <span className="badge">Inaktiv</span>}
@@ -45,11 +48,11 @@ function ServiceRow({ service, onEdit }: { service: Service; onEdit: () => void 
       <span>{formatDuration(service.durationMin)}</span>
       <strong>{formatPrice(service.priceSek)}</strong>
       <div className="row">
-        <button className="button small ghost" onClick={onEdit}>
+        <button className="button small" onClick={onEdit}>
           Ändra
         </button>
         <button
-          className="button small ghost"
+          className="button small"
           onClick={() => save.mutate({ id: service.id, input: { active: !service.active } })}
           disabled={save.isPending}
         >
@@ -81,15 +84,15 @@ function ServiceForm({ service, onDone }: { service?: Service; onDone: () => voi
   }
 
   return (
-    <form className="card form service-form" onSubmit={submit} noValidate aria-label={service ? `Ändra ${service.name}` : 'Ny tjänst'}>
+    <form className="form service-form" onSubmit={submit} noValidate aria-label={service ? `Ändra ${service.name}` : 'Ny tjänst'}>
       <div className="form-grid">
         <Field label="Namn" value={form.name} onChange={set('name')} error={fieldError('name', errors, save.error)} />
         <Field label="Beskrivning" value={form.description} onChange={set('description')} error={fieldError('description', errors, save.error)} />
         <Field
           label="Längd (minuter)"
           type="number"
-          step={15}
-          min={15}
+          step={BOOKING_RULES.durationStepMin}
+          min={BOOKING_RULES.durationStepMin}
           value={form.durationMin}
           onChange={set('durationMin')}
           error={fieldError('durationMin', errors, save.error)}
@@ -101,7 +104,7 @@ function ServiceForm({ service, onDone }: { service?: Service; onDone: () => voi
         <button className="button primary" disabled={save.isPending}>
           {save.isPending ? 'Sparar…' : 'Spara'}
         </button>
-        <button type="button" className="button ghost" onClick={onDone}>
+        <button type="button" className="button" onClick={onDone}>
           Avbryt
         </button>
       </div>

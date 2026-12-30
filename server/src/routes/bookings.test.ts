@@ -44,6 +44,21 @@ describe('lediga tider', () => {
     expect(res.body[0].slots[0].time).toBe('13:00');
   });
 
+  it('säger om dagen är stängd eller bara fullbokad', async () => {
+    const { anna, bo } = await seedSalon();
+    await prisma.timeOff.createMany({
+      data: [anna, bo].map((s) => ({ stylistId: s.id, startsAt: new Date(at(TUESDAY, '00:00')), endsAt: new Date(at(WEDNESDAY, '00:00')) })),
+    });
+    const { app } = makeApp();
+    const res = await request(app).get('/api/availability').query({ serviceId: 'svc-klipp', from: TUESDAY, days: 3 });
+    expect(res.body.map((d: { closed: boolean }) => d.closed)).toEqual([false, false, true]);
+  });
+
+  it('talar om ifall mejl skickas', async () => {
+    const { app } = makeApp();
+    expect((await request(app).get('/api/info')).body).toEqual({ sendsMail: true });
+  });
+
   it('validerar frågan', async () => {
     const { app } = makeApp();
     const res = await request(app).get('/api/availability').query({ serviceId: 'x', from: '2026-13-01', days: 99 });

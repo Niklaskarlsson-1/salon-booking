@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler } from 'express';
-import { fieldErrors, type ApiErrorBody } from '@salon/shared';
+import { type ApiErrorBody } from '@salon/shared';
+import { fieldErrors } from '@salon/shared/schemas';
 import { z } from 'zod';
 
 /** Ett fel som ska nå användaren med en viss HTTP-status och ett läsbart meddelande. */
